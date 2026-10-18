@@ -150,6 +150,7 @@ export const api = {
   updatePlantCrop: (id: string, cropName: string | null) => request<Plant>(`/plants/${id}`, {
     method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ crop_name: cropName }),
   }),
+  deletePlant: (id: string) => request<{ deleted: true; plant_id: string; name: string }>(`/plants/${id}`, { method: 'DELETE' }),
   observations: (id: string) => request<Observation[]>(`/plants/${id}/observations`),
   progression: (id: string, trackingRef = '') => request<Progression>(`/plants/${id}/progression${trackingRef.trim() ? `?tracking_ref=${encodeURIComponent(trackingRef.trim())}` : ''}`),
   async record(id: string, image: ImagePickerAsset, environment: Environment, details: RecordDetails) {

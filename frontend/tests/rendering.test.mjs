@@ -18,8 +18,8 @@ function load(path) {
   const exports = {};
   runInNewContext(compiled, { exports, require(name) {
     if (name === 'react') return React;
-    if (name === 'react-native') return { Platform: { OS: 'web' }, Text: primitive, View: primitive, ScrollView: primitive, Pressable: primitive, Image: ({ source }) => React.createElement('img', { src: source.uri }), Linking: {} };
-    if (name.endsWith('/theme')) return { s: {} };
+    if (name === 'react-native') return { Platform: { OS: 'web' }, Text: primitive, View: primitive, ScrollView: primitive, Pressable: primitive, Modal: primitive, ActivityIndicator: primitive, Image: ({ source }) => React.createElement('img', { src: source.uri }), Linking: {} };
+    if (name.endsWith('/theme')) return { s: {}, colors:{ green:'#216449',muted:'#68766E',error:'#9B3A32' } };
     if (name.endsWith('/api')) return { API_URL: 'http://test-only' };
     if (name.endsWith('/recordState')) return recordState;
     if (name.endsWith('/treatmentGuidance')) return guidance;
@@ -107,6 +107,36 @@ test('plant UI keeps plant names and crop metadata distinct and offers explicit 
     'Unknown','Crop: Leaf','tomato','Crop: Not recorded','Edit crop for Unknown','Edit crop for tomato']) assert.ok(html.includes(text),text);
   assert.ok(!html.includes('Unknown · Leaf'));
   assert.ok(!html.includes('tomato · Crop not recorded'));
+});
+
+test('plant delete confirmation cancellation makes no backend request',()=>{
+  const source=readFileSync(resolve(root,'screens/PlantsScreen.tsx'),'utf8');
+  const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React,esModuleInterop:true}}).outputText;
+  let cursor=0;const states=[];
+  const react={Fragment:'Fragment',createElement:(type,props,...children)=>({type,props:props||{},children}),useState(initial){const i=cursor++;if(i===states.length)states.push(initial);return [states[i],value=>{states[i]=typeof value==='function'?value(states[i]):value;}];}};
+  const exports={};
+  runInNewContext(compiled,{exports,require(name){
+    if(name==='react')return react;
+    if(name==='react-native')return {Image:'Image',Text:'Text',View:'View',Modal:'Modal',Pressable:'Pressable',ActivityIndicator:'ActivityIndicator'};
+    if(name.endsWith('/theme'))return {s:{},colors:{green:'#216449',muted:'#68766E',error:'#9B3A32'}};
+    if(name.endsWith('/api'))return {API_URL:'http://test-only'};
+    if(name.endsWith('/Icon'))return {Icon:()=>null};
+    if(name.endsWith('/UI'))return {Badge:'Badge',Field:'Field',Title:'Title',date:value=>value,Button:'Button'};
+    throw new Error(`Unexpected import: ${name}`);
+  }});
+  let calls=0;
+  const j={plants:[{id:'p',name:'Tomato',crop_name:'tomato',created_at:'2026-01-01'}],records:{p:[]},selected:null,cropChoice:'unknown',locked:false,busy:false,pendingId:null,pendingPlant:null,
+    setName(){},setCropName(){},chooseCrop(){},selectPlant(){},startScan(){},openHistory(){},refresh(){},addPlant(){},discardPendingPlant(){},deletePlant:async()=>{calls++;return true;}};
+  const render=()=>{cursor=0;return exports.PlantsScreen({j});};
+  const visit=(node,predicate)=>{if(!node)return null;if(Array.isArray(node)){for(const child of node){const found=visit(child,predicate);if(found)return found;}return null;}if(typeof node!=='object')return null;if(predicate(node))return node;return visit(node.children,predicate);};
+  visit(render(),node=>node.type==='Pressable'&&node.props.accessibilityLabel==='Delete Tomato').props.onPress();
+  let tree=render();
+  assert.equal(visit(tree,node=>node.type==='Modal').props.visible,true);
+  assert.match(JSON.stringify(tree),/Delete Plant\?/);
+  visit(tree,node=>node.type==='Button'&&node.props.title==='Cancel').props.onPress();
+  tree=render();
+  assert.equal(visit(tree,node=>node.type==='Modal').props.visible,false);
+  assert.equal(calls,0);
 });
 
 test('Scan explains missing tomato selection and routes to creating/editing without clearing the photo',()=>{

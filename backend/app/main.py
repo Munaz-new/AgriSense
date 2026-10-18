@@ -180,7 +180,7 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
-        allow_methods=["GET", "POST", "PATCH"], allow_headers=["Content-Type"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Content-Type"],
     )
     app.add_middleware(RequestDiagnostics)
     if production:
@@ -258,6 +258,24 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
         with connect(database_path) as db:
             db.execute("UPDATE plants SET crop_name = ? WHERE id = ?", (body.crop_name, plant_id))
             return dict(db.execute("SELECT * FROM plants WHERE id = ?", (plant_id,)).fetchone())
+
+    @app.delete("/plants/{plant_id}")
+    def delete_plant(plant_id: str):
+        # Preserve observation history and uploaded photos. Plants with records
+        # require the documented offline backup workflow before deletion.
+        with connect(database_path) as db:
+            db.execute('BEGIN IMMEDIATE')
+            plant = db.execute("SELECT id, name FROM plants WHERE id = ?", (plant_id,)).fetchone()
+            if plant is None:
+                raise HTTPException(404, detail={"code": "plant_not_found", "message": "Plant not found."})
+            count = db.execute("SELECT COUNT(*) FROM observations WHERE plant_id = ?", (plant_id,)).fetchone()[0]
+            if count:
+                raise HTTPException(409, detail={
+                    "code": "plant_has_observations",
+                    "message": f"{plant['name']} has {count} saved observation(s). Its history and photos were preserved. Use the private backup and offline deletion workflow to delete a plant with history.",
+                })
+            db.execute("DELETE FROM plants WHERE id = ?", (plant_id,))
+        return {"deleted": True, "plant_id": plant_id, "name": plant['name']}
 
     @app.get("/plants/{plant_id}/observations", response_model=list[Observation])
     def observations(plant_id: str):

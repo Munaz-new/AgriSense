@@ -274,6 +274,29 @@ export function useJournal() {
     });
     return succeeded;
   }
+  async function deletePlant(plantId:string):Promise<boolean> {
+    if(locked||operation.current) return false;
+    if(draftAvailable&&selected?.id===plantId) {
+      setError('This plant has a pending observation draft. Restore or discard the draft before deleting the plant.');
+      return false;
+    }
+    if(image&&selected?.id===plantId) {
+      setError('This plant is selected for an unsaved photo. Save or cancel the photo before deleting the plant.');
+      return false;
+    }
+    let succeeded=false;
+    await run(async()=>{
+      const deleted=await api.deletePlant(plantId);
+      if(!deleted.deleted||deleted.plant_id!==plantId) throw new Error('The backend did not confirm this plant deletion. Refresh plants before retrying.');
+      const remaining=plants.filter(item=>item.id!==plantId);
+      setPlants(remaining);
+      setRecords(previous=>{ const next={...previous}; delete next[plantId]; return next; });
+      setSelected(previous=>previous?.id===plantId?remaining[0]||null:previous);
+      if(selected?.id===plantId) { setObservations([]); setProgress(null); setProgressRef(''); setResult(null); }
+      succeeded=true;
+    });
+    return succeeded;
+  }
   function chooseCrop(choice:'tomato'|'other'|'unknown') {
     setCropChoice(choice);
     if(choice==='tomato') setCropName('');
@@ -289,7 +312,7 @@ export function useJournal() {
     trackingRef,setTrackingRef,notes,setNotes,pendingId,pendingAnalysis,busy,error,locked,navigate,
     openHistory,pick,validateImage,saveRecord,clearDraft,selectPlant,startScan,addPlant,
     draftAvailable,draftMessage,draftRecoverySupported:draftStorageAvailable(),keepDraft,restoreDraft,forgetStoredDraft,
-    updatePlantCrop,refresh: () => run(loadPlants),setProgressRef: (value: string) => { setProgressRef(value); setProgress(null); }
+    updatePlantCrop,deletePlant,refresh: () => run(loadPlants),setProgressRef: (value: string) => { setProgressRef(value); setProgress(null); }
   };
 }
 export type Journal=ReturnType<typeof useJournal>;

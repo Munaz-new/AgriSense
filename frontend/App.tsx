@@ -1,5 +1,5 @@
 import React,{ useEffect,useRef } from 'react';
-import { ActivityIndicator,ScrollView,Text,View } from 'react-native';
+import { ActivityIndicator,ScrollView,Text,View,useWindowDimensions } from 'react-native';
 import { SafeAreaProvider,SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useJournal } from './src/hooks/useJournal';
@@ -17,6 +17,7 @@ import { s,colors } from './src/theme';
 export default function App() {
   const j=useJournal();
   const scroll=useRef<ScrollView>(null);
+  const { width }=useWindowDimensions();
   useEffect(() => { scroll.current?.scrollTo({ y: 0,animated: false }); },[j.screen]);
   function navigate(screen: Screen) {
     if(screen==='history'&&j.selected) void j.openHistory('history');
@@ -30,12 +31,12 @@ export default function App() {
           <Icon name="plants" size={29} />
           <Text style={s.brand}>AgriSense</Text>
           <View style={s.flex} />
-          <Text style={s.eyebrow}>Plant journal</Text>
+          {width>=380&&<Text style={s.eyebrow}>Plant journal</Text>}
         </View>
-        <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={[s.page,width>=600&&{ paddingHorizontal: 30 }]} keyboardShouldPersistTaps="handled">
           {j.error? <View style={s.section}>
             <Text accessibilityRole="alert" style={s.error}>{j.error}</Text>{!j.health&&<Button title="Reconnect" secondary disabled={j.busy} onPress={() => void j.refresh()} />}</View>:null}
-          {j.busy&&<ActivityIndicator accessibilityLabel="Loading" color={colors.green} />}
+          {j.busy&&<View accessibilityLiveRegion="polite" style={[s.row,{ justifyContent: 'center',paddingVertical: 5 }]}><ActivityIndicator accessibilityLabel="Loading" color={colors.green} /><Text style={s.muted}>Updating your garden…</Text></View>}
           {j.pendingId&&j.screen!=='scan'&&<Button title="Return to pending record" disabled={j.busy} onPress={() => j.navigate('scan')} />}
           {j.screen==='home'&&<HomeScreen j={j} />}{j.screen==='plants'&&<PlantsScreen j={j} />}{j.screen==='scan'&&<ScanScreen j={j} />}{j.screen==='history'&&<HistoryScreen j={j} />}{j.screen==='dashboard'&&<HealthScreen j={j} />}{j.screen==='more'&&<MoreScreen j={j} />}
           {j.screen==='result'&&j.result&&<>

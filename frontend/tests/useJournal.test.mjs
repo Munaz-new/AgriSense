@@ -96,6 +96,31 @@ test('recovering an already saved request opens its record without resubmitting'
   await render().restoreDraft();assert.equal(render().screen,'result');assert.equal(render().result,row);assert.equal(deleted,1);
 });
 
+test('deleting a plant refreshes the selected plant and removes only its client records after backend confirmation', async () => {
+  const plants=[{id:'a',name:'A'},{id:'b',name:'B'}];
+  const rows={a:[{id:'ra'}],b:[{id:'rb'}]};
+  const render=journalHarness({ health:async()=>({status:'ok',capabilities:{tomato_analysis:false}}),plants:async()=>plants,observations:async id=>rows[id],
+    deletePlant:async id=>({deleted:true,plant_id:id,name:'A'}) });
+  await render().refresh();
+  assert.equal(render().selected.id,'a');
+  assert.equal(await render().deletePlant('a'),true);
+  assert.deepEqual(render().plants.map(p=>p.id),['b']);
+  assert.equal(render().selected.id,'b');
+  assert.deepEqual(Object.keys(render().records),['b']);
+  assert.equal(render().records.b[0].id,'rb');
+});
+
+test('failed plant deletion preserves client plants and history and reports the backend error', async () => {
+  const render=journalHarness({ health:async()=>({status:'ok',capabilities:{tomato_analysis:false}}),plants:async()=>[{id:'a',name:'A'}],observations:async()=>[{id:'ra'}],
+    deletePlant:async()=>{throw new Error('A has saved observations. History was preserved.');} });
+  await render().refresh();
+  assert.equal(await render().deletePlant('a'),false);
+  assert.equal(render().plants[0].id,'a');
+  assert.equal(render().records.a[0].id,'ra');
+  assert.match(render().error,/History was preserved/);
+  assert.equal(render().busy,false);
+});
+
 test('recovering an uncertain save retains identity and requires new photo checks', async () => {
   const draft={plantId:'p',pendingId:'pending-001',pendingAnalysis:false,photo:new Blob(['photo']),
     fileName:'leaf.jpg',mimeType:'image/jpeg',temperature:'',humidity:'0',soilType:'',condition:'Normal',

@@ -103,6 +103,15 @@ test('plant creation transmits a stable retry identity', async () => {
   ]);
 });
 
+test('plant deletion uses the backend DELETE route and surfaces protected-history errors', async () => {
+  const success = client(() => ({ ok:true, json:async()=>({ deleted:true,plant_id:'plant-a',name:'Tomato' }) }));
+  await success.api.deletePlant('plant-a');
+  assert.equal(success.requests[0].url,'http://test-only/plants/plant-a');
+  assert.equal(success.requests[0].options.method,'DELETE');
+  const blocked = client(() => ({ ok:false,status:409,json:async()=>({ detail:{ code:'plant_has_observations',message:'History was preserved.' } }) }));
+  await assert.rejects(blocked.api.deletePlant('plant-a'),error=>error.code==='plant_has_observations'&&/History was preserved/.test(error.message));
+});
+
 test('analysis save sends image, context and stable request identity to observations', async () => {
   const { api, requests } = client();
   const details = { request_id: 'analysis-request', observed_at: '2025-01-01T10:00:00Z', tracking_ref: 'leaf-a', notes: 'field note' };

@@ -95,6 +95,24 @@ def test_plant_crop_can_be_corrected_explicitly_without_changing_name_or_history
     assert client.patch(f'/plants/{plant_id}', json={'crop_name': '   '}).status_code == 422
 
 
+def test_delete_plant_removes_only_empty_plant_and_preserves_related_history(client, image):
+    empty = plant(client, 'Empty')
+    recorded = plant(client, 'Recorded')
+    other = plant(client, 'Other')
+    saved = scan(client, recorded, image).json()
+    other_saved = scan(client, other, image).json()
+
+    assert client.delete(f'/plants/{empty}').json() == {'deleted': True, 'plant_id': empty, 'name': 'Empty'}
+    assert client.get(f'/plants/{empty}').status_code == 404
+    assert client.delete(f'/plants/{recorded}').status_code == 409
+    assert client.get(f'/plants/{recorded}').status_code == 200
+    assert client.get(f'/plants/{recorded}/observations').json() == [saved]
+    assert client.get(saved['image_path']).content == image
+    assert client.get(f'/plants/{other}').status_code == 200
+    assert client.get(f'/plants/{other}/observations').json() == [other_saved]
+    assert client.delete('/plants/missing').status_code == 404
+
+
 @pytest.mark.parametrize('request_id', ['', 'short', 'x' * 101, 'bad/id-001'])
 def test_invalid_plant_request_identity(client, request_id):
     assert client.post('/plants', json={'name': 'Plant', 'request_id': request_id}).status_code == 422

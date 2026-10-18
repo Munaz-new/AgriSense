@@ -18,19 +18,19 @@ export function HomeScreen({ j }: { j: Journal; }) {
     <View style={s.hero}>
       <View style={s.between}>
         <Text style={[s.eyebrow,{ color: '#D4E6C9' }]}>Observe · Record · Revisit</Text>
-        <Icon name="plants" color="#D4E6C9" size={34} />
+        <Icon name="plants" variant="dashboard" color="#D4E6C9" size={34} />
       </View>
       <Text style={s.heroTitle}>Every photo tells{'\n'}part of the story.</Text>
       <Text style={s.heroBody}>Keep a photo journal of the same plant, and see its observations together.</Text>
-      <Button title="Scan Plant" icon="scan" secondary disabled={j.busy||!j.health?.capabilities.record_only} onPress={() => j.startScan()} />
+      <Button title="Scan Plant" icon="scan" iconVariant="dashboard" secondary disabled={j.busy||!j.health?.capabilities.record_only} onPress={() => j.startScan()} />
     </View>
     <View style={s.row}>
       <View style={[s.card,s.flex]}>
-        <Text style={s.metric}>{j.plants.length}</Text>
+        <View style={s.between}><Text style={s.metric}>{j.plants.length}</Text><Icon name="plants" variant="dashboard" size={19} /></View>
         <Text style={s.muted}>My plants</Text>
       </View>
       <View style={[s.card,s.flex]}>
-        <Text style={s.metric}>{all.length}</Text>
+        <View style={s.between}><Text style={s.metric}>{all.length}</Text><Icon name="history" variant="dashboard" size={19} /></View>
         <Text style={s.muted}>Observations</Text>
       </View>
     </View>
@@ -39,15 +39,15 @@ export function HomeScreen({ j }: { j: Journal; }) {
         <Badge>Selected plant</Badge>
         <Text style={s.heading}>{j.selected.name}</Text>
         <Text style={s.muted}>{j.selected.crop_name||'Crop not recorded'} · {count===undefined? 'Loading records…':`${count} observations`}</Text>
-        <Button title="Plant history" secondary icon="history" disabled={j.busy} onPress={() => void j.openHistory('history')} />
+        <Button title="Plant history" secondary icon="history" iconVariant="dashboard" disabled={j.busy} onPress={() => void j.openHistory('history')} />
         <Button title="Manage my plants" secondary disabled={j.locked} onPress={() => j.navigate('plants')} />
       </View>:<>
         <Empty title="Start with one plant">Give your plant a name and keep its observations in one place.</Empty>
-        <Button title="Add your first plant" icon="plus" disabled={j.locked} onPress={() => j.navigate('plants')} />
+        <Button title="Add your first plant" icon="plus" iconVariant="dashboard" disabled={j.locked} onPress={() => j.navigate('plants')} />
       </>}</View>
     <View style={s.card}>
       <View style={s.row}>
-        <Icon name="history" />
+        <Icon name="history" variant="dashboard" />
         <Text style={s.heading}>Health over time</Text>
       </View>
       <Text style={s.body}>{homeHealthSummary(j.selected? j.records[j.selected.id]:undefined)}</Text>

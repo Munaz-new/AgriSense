@@ -74,7 +74,8 @@ def test_production_auth_all_private_paths_and_direct_origin(production):
         image = client.get('/uploads/test-photo.jpg', headers=headers)
         assert image.content == b'synthetic-photo' and image.headers['cache-control'] == 'no-store'
         assert client.get('/docs', headers=headers).status_code == 404
-        assert client.delete('/plants/test-plant', headers=headers).status_code == 405
+        assert client.delete('/plants/test-plant', headers=headers).status_code == 200
+        assert client.get('/plants', headers=headers).json() == []
         assert client.get('/ready', headers={'host': 'healthcheck.railway.app'}).status_code == 200
         assert client.get('/ready', headers={'host': 'wrong.invalid'}).status_code == 400
 
@@ -107,6 +108,8 @@ def test_exact_cors_patch_and_csrf(production):
                      'access-control-request-headers': 'content-type'}
         response = client.options('/plants/test-plant', headers=preflight)
         assert response.status_code == 200 and response.headers['access-control-allow-origin'] == preflight['origin']
+        preflight['access-control-request-method'] = 'DELETE'
+        assert client.options('/plants/test-plant', headers=preflight).status_code == 200
         preflight['origin'] = 'https://preview.demo.pages.dev'
         assert client.options('/plants/test-plant', headers=preflight).status_code == 400
         headers = {'cf-access-jwt-assertion': token(), 'origin': 'https://attacker.invalid'}

@@ -82,7 +82,7 @@ export function ScanScreen({ j }: { j: Journal; }) {
         <Text style={s.notice}>Disease analysis has not completed for this draft. Analyze tomato leaf and save checks suitability again before classification. Screening can make mistakes and does not confirm tomato identity. Scores are uncalibrated; severity is not measured.</Text>
         {j.selected?.crop_name?.trim().toLowerCase()!=='tomato'&&<Text style={s.muted}>Select a plant with crop set to tomato to enable analysis. Other plants can still be recorded without analysis.</Text>}
         {j.analysisBlockers.length>0&&<Text style={s.notice}>Analyze disabled: {j.analysisBlockers.join(' ')}</Text>}
-        <Button title={j.pendingId&&j.pendingAnalysis? 'Retry analysis and save':'Analyze tomato leaf and save'} disabled={j.analysisBlockers.length>0} onPress={() => void j.saveRecord(true)} />
+        <Button title={j.pendingId&&j.pendingAnalysis? 'Retry analysis and save':'Analyze tomato leaf and save'} icon="analysis" iconVariant="dashboard" disabled={j.analysisBlockers.length>0} onPress={() => void j.saveRecord(true)} />
         {j.recordBlockers.length>0&&<Text style={s.muted}>Save disabled: {j.recordBlockers.join(' ')}</Text>}
         <Button title={j.pendingId&&j.pendingAnalysis===false? 'Retry the same save':'Save observation without analysis'} disabled={j.recordBlockers.length>0} onPress={() => void j.saveRecord()} />
       </View>}
