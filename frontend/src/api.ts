@@ -41,6 +41,17 @@ export type Progression = {
   previous_id: string | null; latest_id: string | null;
   previous_observed_at: string | null; latest_observed_at: string | null;
   policy_version: string | null; measurement: Record<string, string> | null;
+  abs_change?: number | null;
+  previous_severity?: number | null;
+  latest_severity?: number | null;
+  timeline?: Array<{
+    id: string;
+    observed_at: string | null;
+    severity: number | null;
+    disease: string | null;
+    tracking_ref: string | null;
+    is_mock: boolean;
+  }>;
 };
 export type Health = { status: string; prediction_mode: string; is_mock: boolean;
   capabilities: { record_only: boolean; tomato_analysis: boolean; technical_image_validation: boolean; plant_content_screening: boolean; severity_measurement: boolean; health_progression: boolean };

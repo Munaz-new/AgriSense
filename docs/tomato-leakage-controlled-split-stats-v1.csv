@@ -1,0 +1,12 @@
+class_label,original_train,original_val,original_test,quarantined,included_train,included_val,included_test,included_total
+Bacterial_spot,2401,732,423,1730,1460,183,183,1826
+Early_blight,1803,622,318,2252,393,49,49,491
+Late_blight,2508,781,442,2244,1189,149,149,1487
+Leaf_Mold,2029,708,357,2746,278,35,35,348
+Septoria_leaf_spot,2445,745,431,2074,1237,155,155,1547
+Spider_mites Two-spotted_spider_mite,1485,435,262,777,1124,140,141,1405
+Target_Spot,1553,457,274,1100,948,118,118,1184
+Tomato_Yellow_Leaf_Curl_Virus,1734,498,305,63,1980,247,247,2474
+Tomato_mosaic_virus,1829,584,322,2643,74,9,9,92
+healthy,2467,800,435,2493,967,121,121,1209
+powdery_mildew,854,252,150,1256,0,0,0,0

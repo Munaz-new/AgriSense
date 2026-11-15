@@ -1,0 +1,12 @@
+class_label,original_images,prior_quarantine_retained,lineage_first_conflict_quarantine_proposal,lineage_first_proposed_retained,retention_fraction,unreviewed_candidate_edges,unreviewed_cross_split_edges,cross_split_phash_only_edges,cross_split_both_evidence_edges,cross_split_filename_only_edges,lineage_family_groups,lineage_groups_crossing_original_splits,lineage_audit_status,note,v3_low_alignment_lineage_paths_held_pending_review,retained_if_low_alignment_groups_also_held,retention_fraction_if_low_alignment_groups_held
+Bacterial_spot,3556,1826,13,3543,0.9963,3509,1655,567,1077,11,110,107,not fully reviewed in v3,proposed counts from v2; not an approved or created split,0,3543,0.9963
+Early_blight,2743,491,10,2733,0.9964,2202,1118,770,348,0,700,480,not fully reviewed in v3,proposed counts from v2; not an approved or created split,0,2733,0.9964
+Late_blight,3731,1487,11,3720,0.9971,3606,1744,781,952,11,502,291,not fully reviewed in v3,proposed counts from v2; not an approved or created split,0,3720,0.9971
+Leaf_Mold,3094,348,4,3090,0.9987,4047,2118,1086,1018,14,767,525,not fully reviewed in v3,proposed counts from v2; not an approved or created split,0,3090,0.9987
+Septoria_leaf_spot,3621,1547,6,3615,0.9983,3492,1677,719,954,4,289,211,not fully reviewed in v3,proposed counts from v2; not an approved or created split,0,3615,0.9983
+Spider_mites Two-spotted_spider_mite,2182,1405,2,2180,0.9991,764,369,242,127,0,250,171,not fully reviewed in v3,proposed counts from v2; not an approved or created split,0,2180,0.9991
+Target_Spot,2284,1184,0,2284,1.0000,1849,917,275,186,456,220,193,not fully reviewed in v3,proposed counts from v2; not an approved or created split,10,2274,0.9956
+Tomato_Yellow_Leaf_Curl_Virus,2537,2474,0,2537,1.0000,33,10,10,0,0,0,0,not fully reviewed in v3,proposed counts from v2; not an approved or created split,0,2537,1.0000
+Tomato_mosaic_virus,2735,92,6,2729,0.9978,6727,3365,1534,785,1046,373,342,not fully reviewed in v3,proposed counts from v2; not an approved or created split,12,2717,0.9934
+healthy,3702,1209,1,3701,0.9997,5207,2576,926,1238,412,310,276,not fully reviewed in v3,proposed counts from v2; not an approved or created split,0,3701,0.9997
+powdery_mildew,1256,0,0,1256,1.0000,4374,2118,520,1598,0,157,152,all powdery groups checked in v3,proposed counts from v2; not an approved or created split,0,1256,1.0000

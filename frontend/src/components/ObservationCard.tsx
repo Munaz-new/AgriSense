@@ -33,6 +33,7 @@ export function ObservationCard({ observation: o,plant,compact=false }: { observ
       {o.tracking_ref&&<Text style={s.body}>Leaf / site: {o.tracking_ref}</Text>}{o.notes&&<Text style={s.body}>{o.notes}</Text>}
       <Text style={s.muted}>Environment is user-entered context only.</Text>
       {o.predictor&&<Text style={s.muted}>Analysis source: {o.predictor}</Text>}{o.checkpoint_id&&<Text style={s.muted}>Model artifact: {o.checkpoint_id}</Text>}
+      {o.severity_source&&<Text style={s.muted}>Severity provenance: {o.severity_source} ({o.severity_method||'dual_stage_leaf_lesion_ratio'}) · {o.severity_version||'v1-experimental'} [{o.severity_scale||'percentage_leaf_area'}]</Text>}
     </>}
     {o.duplicate_of&&<Text style={s.notice}>This exact image was recorded previously for this plant. It is not new progression evidence.</Text>}
   </View>;

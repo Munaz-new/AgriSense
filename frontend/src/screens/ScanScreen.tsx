@@ -79,7 +79,7 @@ export function ScanScreen({ j }: { j: Journal; }) {
         <Field label="Leaf / site reference (optional)" disabled={j.locked} value={j.trackingRef} setValue={j.setTrackingRef} />
         <Text style={s.muted}>A stable observation ID is generated on save. Add a reference only to track the same leaf or site. This alone does not establish comparable measurements.</Text>
         <Field label="Notes (optional, up to 2,000 characters)" maxLength={2000} multiline disabled={j.locked} value={j.notes} setValue={j.setNotes} />
-        <Text style={s.notice}>Disease analysis has not completed for this draft. Analyze tomato leaf and save checks suitability again before classification. Screening can make mistakes and does not confirm tomato identity. Scores are uncalibrated; severity is not measured.</Text>
+        <Text style={s.notice}>Disease analysis has not completed for this draft. Analyze tomato leaf and save checks suitability again before classification. Screening can make mistakes and does not confirm tomato identity. Scores and severity are uncalibrated experimental AI measurements.</Text>
         {j.selected?.crop_name?.trim().toLowerCase()!=='tomato'&&<Text style={s.muted}>Select a plant with crop set to tomato to enable analysis. Other plants can still be recorded without analysis.</Text>}
         {j.analysisBlockers.length>0&&<Text style={s.notice}>Analyze disabled: {j.analysisBlockers.join(' ')}</Text>}
         <Button title={j.pendingId&&j.pendingAnalysis? 'Retry analysis and save':'Analyze tomato leaf and save'} icon="analysis" iconVariant="dashboard" disabled={j.analysisBlockers.length>0} onPress={() => void j.saveRecord(true)} />

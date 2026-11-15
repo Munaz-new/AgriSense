@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export PYTHONPATH="$ROOT"
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
+export AGRISENSE_CHECKPOINT_PATH="${AGRISENSE_CHECKPOINT_PATH:-$ROOT/model/checkpoints/tomato_gpu_v2_warmstart_epoch10_run2/best.pt}"
+exec "$ROOT/model/.venv/bin/python" -m uvicorn backend.app.main:app --host "${HOST:-127.0.0.1}" --port "${PORT:-8000}" --workers 1 --no-access-log

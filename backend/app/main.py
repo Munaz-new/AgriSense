@@ -17,7 +17,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .database import connect, initialize
 from .records import RequestConflict, save_record
-from .progression import progression
+from .progression import progression, DEFAULT_PROGRESSION_POLICY
 from .prediction import MockPredictor, Prediction, PredictionUnavailableError, Predictor, TrainedTomatoPredictor
 from .image_validation import (MAX_IMAGE_BYTES, PlantImageValidator, TechnicalPlantImageValidator,
                                ValidationResult, image_extension)
@@ -131,7 +131,7 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
         access_verifier = AccessVerifier()
         verify_production_files(database_path, upload_dir)
     configured_checkpoint = checkpoint_path or Path(os.getenv(
-        "AGRISENSE_CHECKPOINT_PATH", ROOT / "model/checkpoints/tomato_gpu_epoch5_retry2/best.pt"))
+        "AGRISENSE_CHECKPOINT_PATH", ROOT / "model/checkpoints/tomato_gpu_v2_warmstart_epoch10_run2/best.pt"))
     if not configured_checkpoint.is_absolute():
         configured_checkpoint = ROOT / configured_checkpoint
     inference_lock = Lock()
@@ -200,14 +200,15 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
     def health():
         ready = isinstance(predictor, TrainedTomatoPredictor)
         screening_ready = plant_verifier is not None
+        severity_ready = ready and screening_ready and getattr(predictor, 'supports_severity', False)
         return {"status": "ok", "prediction_mode": "real tomato model" if ready else "unavailable",
                 "is_mock": isinstance(predictor, MockPredictor),
                 "capabilities": {"record_only": True, "technical_image_validation": True,
                                  "plant_content_screening": screening_ready,
                                  "tomato_analysis": ready and screening_ready,
-                                 "severity_measurement": False, "health_progression": False},
-                "analysis_message": ("Tomato classification available. Scores are uncalibrated; "
-                                     "plant content screening enabled; results remain uncertain. Severity is unavailable." if ready and screening_ready else
+                                 "severity_measurement": severity_ready, "health_progression": severity_ready},
+                "analysis_message": ("Tomato classification and experimental pixel severity measurement available. Scores and severity are uncalibrated; "
+                                     "plant content screening enabled; results remain uncertain." if ready and screening_ready else
                                      "Tomato analysis unavailable because the tomato model or plant-content screening is unavailable. You can still save without analysis." if ready else
                                      "Tomato analysis unavailable. You can still save without analysis.")}
 
@@ -286,8 +287,14 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
 
     @app.get('/plants/{plant_id}/progression')
     def plant_progression(plant_id: str, tracking_ref: Annotated[str | None, Query(max_length=100)] = None):
-        # No comparison policy is enabled. Query parameters cannot supply measurements or thresholds.
-        return progression(observations(plant_id), tracking_ref.strip() if tracking_ref else None)
+        ready = isinstance(predictor, TrainedTomatoPredictor)
+        severity_ready = ready and getattr(predictor, 'supports_severity', False)
+        active_policy = DEFAULT_PROGRESSION_POLICY if severity_ready else None
+        return progression(
+            observations(plant_id),
+            tracking_ref.strip() if tracking_ref else None,
+            policy=active_policy,
+        )
 
     async def validated_image(upload: UploadFile) -> tuple[bytes, ValidationResult]:
         with stage('upload_read'):

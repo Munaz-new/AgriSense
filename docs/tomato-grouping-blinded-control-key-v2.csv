@@ -1,0 +1,17 @@
+queue_id,control_id,expected_disposition,control_basis,warning
+BLIND-FC9BB50F1E,CTRL038,distinct,rejected_distinct_images,Hold this key until reviewer decisions are recorded.
+BLIND-C2BD776FAC,CTRL005,distinct,rejected_distinct_images,Hold this key until reviewer decisions are recorded.
+BLIND-89F487ED2D,CTRL033,distinct,rejected_distinct_images,Hold this key until reviewer decisions are recorded.
+BLIND-CD5B5D0A22,CTRL021,distinct,rejected_distinct_images,Hold this key until reviewer decisions are recorded.
+BLIND-D3476F2AB0,CTRL043,distinct,rejected_distinct_images,Hold this key until reviewer decisions are recorded.
+BLIND-85E5ED0C18,CTRL028,distinct,rejected_distinct_images,Hold this key until reviewer decisions are recorded.
+BLIND-A18C2B54D4,CTRL041,distinct,rejected_distinct_images,Hold this key until reviewer decisions are recorded.
+BLIND-D07E3CEC10,CTRL037,distinct,rejected_distinct_images,Hold this key until reviewer decisions are recorded.
+BLIND-7C171682BC,CTRL055,confirmed_same_source,confirmed_shared_source,Hold this key until reviewer decisions are recorded.
+BLIND-1CC2F8750A,CTRL034,confirmed_same_source,confirmed_shared_source,Hold this key until reviewer decisions are recorded.
+BLIND-C52BE6B7FB,CTRL054,confirmed_same_source,confirmed_shared_source,Hold this key until reviewer decisions are recorded.
+BLIND-6A5FA4D1B0,CTRL056,confirmed_same_source,confirmed_shared_source,Hold this key until reviewer decisions are recorded.
+BLIND-ADF0570225,CTRL027,confirmed_same_source,confirmed_shared_source,Hold this key until reviewer decisions are recorded.
+BLIND-3918F08F2C,CTRL014,confirmed_same_source,confirmed_shared_source,Hold this key until reviewer decisions are recorded.
+BLIND-12434F9F92,CTRL035,confirmed_same_source,confirmed_shared_source,Hold this key until reviewer decisions are recorded.
+BLIND-542F278AED,CTRL046,confirmed_same_source,confirmed_shared_source,Hold this key until reviewer decisions are recorded.

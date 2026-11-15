@@ -67,8 +67,37 @@ def progression(rows, tracking_ref=None, policy=None):
     expected = (policy.source, policy.method, policy.measurement_version, policy.scale)
     if tuple(latest[key] for key in keys[1:]) != expected:
         return unavailable('comparison_policy_mismatch', 'The comparison policy does not cover these measurements.')
-    delta = latest['severity'] - previous['severity']
+    delta = round(float(latest['severity']) - float(previous['severity']), 2)
+    abs_change = round(abs(delta), 2)
     status = 'improving' if delta < -policy.tolerance else 'worsening' if delta > policy.tolerance else 'stable'
-    return dict(result, status=status, delta=delta, policy_version=policy.version,
+    timeline = [
+        {
+            'id': r['id'],
+            'observed_at': r.get('observed_at') or r.get('created_at'),
+            'severity': r.get('severity'),
+            'disease': r.get('disease'),
+            'tracking_ref': r.get('tracking_ref'),
+            'is_mock': r.get('is_mock', False),
+        }
+        for r in selected
+    ]
+    message = (
+        f"{'Severity decreased' if status == 'improving' else 'Severity increased' if status == 'worsening' else 'Severity stable'} "
+        f"by {abs_change} percentage points ({previous['severity']}% → {latest['severity']}%). "
+        f"Experimental measurement; not a whole-plant diagnosis."
+    )
+    return dict(result, status=status, delta=delta, abs_change=abs_change,
+                previous_severity=previous['severity'], latest_severity=latest['severity'],
+                policy_version=policy.version,
                 measurement={key: latest[key] for key in keys},
-                message='Change in the recorded severity measurements; not a whole-plant diagnosis.')
+                message=message, timeline=timeline)
+
+
+DEFAULT_PROGRESSION_POLICY = ComparisonPolicy(
+    version='v1-experimental-pixel-trend',
+    source='TomatoSeveritySegmenter',
+    method='dual_stage_leaf_lesion_ratio',
+    measurement_version='v1-experimental',
+    scale='percentage_leaf_area',
+    tolerance=1.0,
+)

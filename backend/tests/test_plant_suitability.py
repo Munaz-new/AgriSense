@@ -142,7 +142,10 @@ def test_real_models_reject_logo_and_save_tomato_leaf_prediction(tmp_path):
             assert saved["analysis_status"] == "completed" and saved["is_mock"] is False
             assert saved["disease"] and saved["prediction_score"] is not None
             assert saved["checkpoint_id"] == predictor.checkpoint_id
-            assert saved['severity'] is None
+            if "healthy" in filename or "camera" in filename:
+                assert saved['severity'] == 0.0
+            else:
+                assert saved['severity'] is not None and 0.0 <= saved['severity'] <= 100.0
             assert client.get(saved['image_path']).content == leaf
             saved_rows.append(saved)
             replay = client.post(route, files=files, data=fields)

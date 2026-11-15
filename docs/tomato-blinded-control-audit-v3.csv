@@ -1,0 +1,17 @@
+case_id,assistant_disposition_recorded_before_key,key_disposition,post_key_comparison,control_basis,interpretation
+BLIND-12434F9F92,confirmed_same_source,confirmed_same_source,agree,confirmed_shared_source,assistant-only selected control; not independent human validation
+BLIND-3918F08F2C,confirmed_same_source,confirmed_same_source,agree,confirmed_shared_source,assistant-only selected control; not independent human validation
+BLIND-542F278AED,confirmed_same_source,confirmed_same_source,agree,confirmed_shared_source,assistant-only selected control; not independent human validation
+BLIND-6A5FA4D1B0,confirmed_same_source,confirmed_same_source,agree,confirmed_shared_source,assistant-only selected control; not independent human validation
+BLIND-7C171682BC,confirmed_same_source,confirmed_same_source,agree,confirmed_shared_source,assistant-only selected control; not independent human validation
+BLIND-ADF0570225,confirmed_same_source,confirmed_same_source,agree,confirmed_shared_source,assistant-only selected control; not independent human validation
+BLIND-C52BE6B7FB,confirmed_same_source,confirmed_same_source,agree,confirmed_shared_source,assistant-only selected control; not independent human validation
+BLIND-CD5B5D0A22,confirmed_same_source,distinct,disagree,rejected_distinct_images,assistant-only selected control; not independent human validation
+BLIND-1CC2F8750A,uncertain,confirmed_same_source,abstain,confirmed_shared_source,assistant-only selected control; not independent human validation
+BLIND-85E5ED0C18,distinct,distinct,agree,rejected_distinct_images,assistant-only selected control; not independent human validation
+BLIND-89F487ED2D,distinct,distinct,agree,rejected_distinct_images,assistant-only selected control; not independent human validation
+BLIND-A18C2B54D4,distinct,distinct,agree,rejected_distinct_images,assistant-only selected control; not independent human validation
+BLIND-C2BD776FAC,distinct,distinct,agree,rejected_distinct_images,assistant-only selected control; not independent human validation
+BLIND-D07E3CEC10,distinct,distinct,agree,rejected_distinct_images,assistant-only selected control; not independent human validation
+BLIND-FC9BB50F1E,distinct,distinct,agree,rejected_distinct_images,assistant-only selected control; not independent human validation
+BLIND-D3476F2AB0,uncertain,distinct,abstain,rejected_distinct_images,assistant-only selected control; not independent human validation

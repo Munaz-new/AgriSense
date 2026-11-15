@@ -47,8 +47,8 @@ test('record-only labels never invent diagnosis, confidence or severity', () => 
 });
 test('unknown severity stays missing; an explicitly stored zero stays zero', () => {
   const base = { analysis_status: 'completed', disease: 'test-only', confidence: null, is_mock: false };
-  assert.equal(recordLabels({ ...base, severity: null }).severity, 'Severity not measured');
-  assert.equal(recordLabels({ ...base, severity: 0 }).severity, '0% recorded severity');
+  assert.equal(recordLabels({ ...base, severity: null }).severity, 'Severity unavailable');
+  assert.equal(recordLabels({ ...base, severity: 0 }).severity, '0% measured severity (experimental)');
 });
 test('legacy mock values remain labelled synthetic', () => {
   const labels = recordLabels({ analysis_status: 'legacy_unknown', disease: 'test-only', severity: 20, confidence: 30, is_mock: true });
@@ -84,7 +84,7 @@ test('real predictions are marked experimental, unvalidated and uncalibrated wit
   const labels = recordLabels({ analysis_status: 'completed', disease: 'Early_blight', confidence: 72.5, severity: null, is_mock: false });
   assert.equal(labels.disease, 'Early_blight');
   assert.equal(labels.confidence, '72.5% prediction score (uncalibrated)');
-  assert.equal(labels.severity, 'Severity not measured');
+  assert.equal(labels.severity, 'Severity unavailable');
   assert.match(labels.notice, /Experimental AI prediction — not a validated diagnosis/);
   assert.match(labels.notice, /do not represent verified correctness/);
   assert.match(labels.notice, /may be wrong/);
@@ -95,7 +95,7 @@ test('completed mock predictions never receive the real experimental AI label', 
   const labels = recordLabels({ analysis_status: 'completed', disease: 'Early_blight', confidence: 90, severity: null, is_mock: true });
   assert.match(labels.notice, /DEVELOPMENT MOCK/);
   assert.doesNotMatch(labels.notice, /Experimental AI prediction/);
-  assert.equal(labels.severity, 'Severity not measured');
+  assert.equal(labels.severity, 'Severity unavailable');
 });
 
 test('automatic observation timestamp captures local timezone and offset', async () => {

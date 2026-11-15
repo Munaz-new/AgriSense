@@ -10,6 +10,10 @@ class Prediction(BaseModel):
     confidence: float = Field(ge=0, le=100, description="Legacy field: uncalibrated softmax percentage for real predictions.")
     predictor: str
     is_mock: bool
+    severity_source: str | None = None
+    severity_method: str | None = None
+    severity_version: str | None = None
+    severity_scale: str | None = None
 
     @computed_field
     @property
@@ -44,6 +48,8 @@ class TrainedTomatoPredictor:
     Missing/untrained checkpoints raise; failures never substitute mock predictions.
     This classifier does not verify plant content and supports TOMATO classes only.
     """
+    supports_severity: bool = True
+
     def __init__(self, checkpoint):
         from pathlib import Path
         checkpoint = Path(checkpoint)
