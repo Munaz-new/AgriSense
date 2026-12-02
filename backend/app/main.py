@@ -40,6 +40,8 @@ from .plant_suitability import PlantContentVerifier, Suitability
 from .startup import startup_stage
 from .treatment_videos import get_or_create_treatment_video
 from .lesion_overlay import get_or_create_lesion_overlay
+from .diagnosis_schema import DiagnosisDetails, delete_diagnosis, load_diagnosis, save_diagnosis
+from .vision_ai import GeminiVisionAnalyzer, VisionAIError
 from .request_limits import LocalRequestBoundary
 from .diagnostics import RequestDiagnostics, event, stage
 from .demo_access import AccessVerifier, DemoAccessBoundary
@@ -100,6 +102,7 @@ class Observation(BaseModel):
     humidity: float | None = None
     soil_type: str | None = None
     soil_condition: Literal["Dry", "Normal", "Wet"] | None = None
+    diagnosis: DiagnosisDetails | None = None
 
 
 class QuickScanResult(BaseModel):
@@ -107,6 +110,12 @@ class QuickScanResult(BaseModel):
     observation: Observation
     detected_crop: str
     created_plant: bool
+
+
+class VisionConfigInput(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    api_key: str = Field(default='', max_length=256)
+    model: str | None = Field(default=None, max_length=100)
 
 
 def now() -> str:
@@ -141,7 +150,9 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
                multicrop_checkpoint_path: Path | None = None,
                multicrop_predictor: MultiCropPredictor | None = None,
                fruit_checkpoint_path: Path | None = None,
-               fruit_predictor: FruitPredictor | None = None) -> FastAPI:
+               fruit_predictor: FruitPredictor | None = None,
+               openworld_classifier=None,
+               vision_analyzer: GeminiVisionAnalyzer | None = None) -> FastAPI:
     production = os.getenv('AGRISENSE_ENV', 'development').strip().lower() == 'production'
     if os.getenv('RAILWAY_ENVIRONMENT_ID') and not production:
         raise RuntimeError('Railway must run with AGRISENSE_ENV=production.')
@@ -188,13 +199,17 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
     allow_default_fruit = fruit_checkpoint_path is not None or (
         predictor is None and checkpoint_path is None and plant_verifier is None
     )
+    allow_default_openworld = openworld_classifier is None and (
+        predictor is None and checkpoint_path is None and multicrop_checkpoint_path is None and plant_verifier is None
+    )
+    vision_analyzer = vision_analyzer or GeminiVisionAnalyzer(config_path=upload_dir.parent / 'vision_config.json')
     inference_lock = Lock()
     validator = validator or TechnicalPlantImageValidator()
     upload_dir.mkdir(parents=True, exist_ok=True)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        nonlocal predictor, plant_verifier, multicrop_predictor, fruit_predictor
+        nonlocal predictor, plant_verifier, multicrop_predictor, fruit_predictor, openworld_classifier
         with startup_stage('database'):
             if not production:
                 initialize(database_path)
@@ -218,6 +233,17 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
                     fruit_predictor = await run_in_threadpool(FruitPredictor, configured_fruit)
             except Exception:
                 logging.getLogger('uvicorn.error').warning('Fruit checkpoint failed to load; continuing without fruit analysis.')
+        if openworld_classifier is None and allow_default_openworld:
+            try:
+                import sys
+                if str(ROOT) not in sys.path:
+                    sys.path.insert(0, str(ROOT))
+                from model.agrisense_model.openworld import OpenWorldPlantClassifier
+                if OpenWorldPlantClassifier._find_cached_weights() is not None:
+                    with startup_stage('openworld_bioclip'):
+                        openworld_classifier = await run_in_threadpool(OpenWorldPlantClassifier)
+            except Exception:
+                logging.getLogger('uvicorn.error').warning('BioCLIP open-world botanical classifier unavailable; continuing without it.')
         if plant_verifier is None and (isinstance(predictor, TrainedTomatoPredictor) or multicrop_predictor is not None or fruit_predictor is not None):
             try:
                 with startup_stage('plant_suitability'):
@@ -231,11 +257,17 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
         app.state.predictor = predictor
         app.state.multicrop_predictor = multicrop_predictor
         app.state.fruit_predictor = fruit_predictor
+        app.state.openworld_classifier = openworld_classifier
+        app.state.vision_analyzer = vision_analyzer
         app.state.plant_verifier = plant_verifier
-        logging.getLogger('uvicorn.error').info('AgriSense startup state=ready record_only=true tomato_analysis=%s multi_crop_analysis=%s fruit_analysis=%s',
-                                              isinstance(predictor, TrainedTomatoPredictor) and plant_verifier is not None,
-                                              multicrop_predictor is not None and plant_verifier is not None,
-                                              fruit_predictor is not None and plant_verifier is not None)
+        logging.getLogger('uvicorn.error').info(
+            'AgriSense startup state=ready record_only=true tomato_analysis=%s multi_crop_analysis=%s fruit_analysis=%s open_world=%s vision_ai=%s',
+            isinstance(predictor, TrainedTomatoPredictor) and plant_verifier is not None,
+            multicrop_predictor is not None and plant_verifier is not None,
+            fruit_predictor is not None and plant_verifier is not None,
+            openworld_classifier is not None,
+            vision_analyzer.is_configured(),
+        )
         yield
 
     app = FastAPI(title="AgriSense: Plant Disease Detection and Health Monitoring Using Hybrid CNN-Transformer Architecture", lifespan=lifespan,
@@ -313,6 +345,8 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
         screening_ready = plant_verifier is not None
         multi_ready = multicrop_predictor is not None and screening_ready
         fruit_ready = fruit_predictor is not None and screening_ready
+        vision_status = vision_analyzer.status()
+        open_world_ready = (openworld_classifier is not None) or bool(vision_status['configured'])
         crops = available_crops()
         fruits = sorted(getattr(fruit_predictor, 'supported_fruits', ())) if fruit_ready else []
         severity_ready = screening_ready and (
@@ -326,11 +360,20 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
                 "apple_analysis": 'apple' in crops,
                 "multi_crop_analysis": multi_ready,
                 "fruit_analysis": fruit_ready,
+                "open_world_analysis": open_world_ready,
+                "vision_ai_configured": bool(vision_status['configured']),
+                "vision_provider": vision_status['provider'],
+                "vision_model": vision_status['model'],
+                "vision_key_hint": vision_status['key_hint'],
                 "capabilities": {"record_only": True, "technical_image_validation": True,
                                  "plant_content_screening": screening_ready,
                                  "tomato_analysis": ready and screening_ready,
                                  "severity_measurement": severity_ready, "health_progression": severity_ready},
                 "analysis_message": (
+                    f"Open-world Vision AI ({vision_status['model']}) + BioCLIP + local leaf & fruit models active for any plant."
+                    if vision_status['configured'] else
+                    f"Open-world BioCLIP + leaf ({len(crops)} PlantVillage crops) & fruit ({len(fruits)} fruits) screening active. Add a free Gemini API key in Settings for expert any-plant diagnosis."
+                    if (open_world_ready and ready and screening_ready and multi_ready and fruit_ready) else
                     f"Leaf analysis ({len(crops)} crops) and fruit screening ({len(fruits)} fruits: {', '.join(f.title() for f in fruits)}) available. Scores and leaf severity are uncalibrated; results remain uncertain."
                     if (ready and screening_ready and multi_ready and fruit_ready) else
                     f"Tomato and multi-crop leaf analysis available ({len(crops)} crops: {', '.join(c.title() for c in crops)}). Scores and tomato severity are uncalibrated; results remain uncertain."
@@ -340,6 +383,12 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
                     "Tomato analysis unavailable because the tomato model or plant-content screening is unavailable. You can still save without analysis."
                     if ready else
                     "Tomato analysis unavailable. You can still save without analysis.")}
+
+    @app.post("/vision-config")
+    def update_vision_config(body: VisionConfigInput):
+        if '\n' in body.api_key or '\r' in body.api_key:
+            raise HTTPException(422, detail={"code": "invalid_api_key", "message": "API key must be a single line."})
+        return vision_analyzer.update_config(body.api_key, body.model)
 
     @app.get('/ready')
     def ready():
@@ -411,8 +460,11 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
     def observations(plant_id: str):
         require_plant(plant_id)
         with connect(database_path) as db:
-            return [dict(row) for row in db.execute(
+            rows = [dict(row) for row in db.execute(
                 "SELECT * FROM observations WHERE plant_id = ? ORDER BY COALESCE(observed_at, created_at), created_at, id", (plant_id,))]
+        for row in rows:
+            row['diagnosis'] = load_diagnosis(upload_dir, row['id'])
+        return rows
 
     @app.delete("/plants/{plant_id}/observations/{observation_id}")
     def remove_observation(plant_id: str, observation_id: str):
@@ -421,6 +473,7 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
             safe_id = ''.join(ch for ch in observation_id if ch.isalnum() or ch in ('-', '_'))
             if safe_id:
                 (overlay_dir / f'{safe_id}.png').unlink(missing_ok=True)
+            delete_diagnosis(upload_dir, observation_id)
             return result
         except PlantNotFoundError as error:
             raise HTTPException(404, detail={"code": "plant_not_found", "message": str(error)}) from None
@@ -639,6 +692,30 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
         if requested_crop == 'auto':
             requested_crop = ''
 
+        def _measure_leaf_severity(image_bytes: bytes, disease_hint: str) -> tuple[float | None, str | None, str | None, str | None, str | None]:
+            seg = getattr(getattr(multicrop_predictor, 'classifier', None), 'segmenter', None) or getattr(
+                getattr(predictor, 'classifier', None), 'segmenter', None
+            )
+            if seg is None:
+                return None, None, None, None, None
+            try:
+                from io import BytesIO
+                from PIL import Image, ImageOps
+                with Image.open(BytesIO(image_bytes)) as decoded:
+                    pil_img = ImageOps.exif_transpose(decoded).convert('RGB')
+                meas = seg.measure(pil_img, disease=disease_hint)
+                if meas.is_valid:
+                    return (
+                        meas.severity,
+                        'TomatoSeveritySegmenter',
+                        'dual_stage_leaf_lesion_ratio',
+                        'v1-experimental',
+                        'percentage_leaf_area',
+                    )
+            except Exception:
+                pass
+            return None, None, None, None, None
+
         def run_auto_scan():
             with connect(database_path) as db:
                 existing_obs = db.execute(
@@ -646,64 +723,170 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
                     (request_id,),
                 ).fetchone()
                 if existing_obs is not None:
+                    existing_dict = dict(existing_obs)
+                    existing_dict['diagnosis'] = load_diagnosis(upload_dir, existing_dict['id'])
                     existing_plant = dict(db.execute('SELECT * FROM plants WHERE id = ?', (existing_obs['plant_id'],)).fetchone())
-                    return existing_plant, dict(existing_obs), normalize_crop_label(existing_plant.get('crop_name')) or 'tomato', False, True
+                    return existing_plant, existing_dict, normalize_crop_label(existing_plant.get('crop_name')) or 'tomato', False, True
 
+            diagnosis_details: DiagnosisDetails | None = None
             with inference_lock:
                 supported_fruits = set(getattr(fruit_predictor, 'supported_fruits', ())) if fruit_predictor is not None else set()
-                if scan_type == 'fruit' and (fruit_predictor is None or (requested_crop and requested_crop not in supported_fruits)):
+                if scan_type == 'fruit' and not vision_analyzer.is_configured() and (
+                    fruit_predictor is None or (requested_crop and requested_crop not in supported_fruits)
+                ):
                     raise HTTPException(422, detail={"code": "unsupported_crop", "message":
                         "Fruit analysis is unavailable for the selected fruit. Try Leaf mode or select one of the supported fruits."})
+
+                # Allow Vision AI to inspect inconclusive plant framing while still rejecting clearly non-plant photos.
                 if plant_verifier is not None or isinstance(predictor, TrainedTomatoPredictor):
-                    check_suitability(data)
-
-                detected_part = scan_type
-                if detected_part == 'auto':
-                    if fruit_predictor is not None and (not requested_crop or requested_crop in supported_fruits) and hasattr(plant_verifier, 'classify_part'):
-                        detected_part = plant_verifier.classify_part(data)
+                    if requested_crop == '' and vision_analyzer.is_configured() and plant_verifier is not None:
+                        suitability = plant_verifier.verify(data)
+                        if suitability.outcome == Suitability.NON_PLANT:
+                            raise HTTPException(422, detail={"code": "non_plant_image", "message": suitability.message})
                     else:
-                        detected_part = 'leaf'
+                        check_suitability(data)
 
-                if detected_part == 'fruit' and fruit_predictor is not None and (not requested_crop or requested_crop in supported_fruits):
-                    with stage('fruit_inference'):
-                        result = fruit_predictor.predict(data, crop=requested_crop or None)
-                    used_checkpoint_id = getattr(fruit_predictor, 'checkpoint_id', None)
-                    detected_crop = result.disease.split('_', 1)[1] if '_' in result.disease else (requested_crop or 'fruit')
-                    log_suffix = 'Fruit Log'
-                elif requested_crop and requested_crop != 'tomato':
-                    if multicrop_predictor is None or requested_crop not in getattr(multicrop_predictor, 'supported_crops', ()):
-                        raise HTTPException(422, detail={"code": "unsupported_crop", "message":
-                            f"Crop '{crop}' is not supported by the installed model checkpoints."})
-                    with stage('multicrop_inference'):
-                        result = multicrop_predictor.predict(data, crop=requested_crop)
-                    used_checkpoint_id = getattr(multicrop_predictor, 'checkpoint_id', None)
-                    detected_crop = requested_crop
-                    log_suffix = 'Field Log'
-                elif requested_crop == 'tomato' and predictor is not None:
-                    with stage('tomato_inference'):
-                        result = predictor.predict(data)
-                    used_checkpoint_id = getattr(predictor, 'checkpoint_id', None)
-                    detected_crop = 'tomato'
-                    log_suffix = 'Field Log'
-                elif multicrop_predictor is not None:
-                    with stage('multicrop_inference'):
-                        result = multicrop_predictor.predict(data, crop=requested_crop or None)
-                    used_checkpoint_id = getattr(multicrop_predictor, 'checkpoint_id', None)
-                    detected_crop = normalize_crop_label(result.disease.split('___', 1)[0]) if '___' in result.disease else 'tomato'
-                    if detected_crop == 'tomato' and isinstance(predictor, TrainedTomatoPredictor):
+                used_vision = False
+                if requested_crop == '' and vision_analyzer.is_configured():
+                    try:
+                        with stage('vision_ai_inference'):
+                            v_res = vision_analyzer.analyze(data, crop_hint=None, scan_type=scan_type)
+                        if not v_res.is_plant:
+                            raise HTTPException(422, detail={"code": "non_plant_image", "message":
+                                "This image appears unrelated to a plant, leaf, or fruit. Choose a clear plant photo before analysis."})
+                        detected_crop = normalize_crop_label(v_res.plant_common_name) or v_res.plant_common_name.strip().lower()
+                        cond_display = 'Healthy' if v_res.is_healthy else v_res.condition_name
+                        disease_label = f"{v_res.plant_common_name} — {cond_display}"
+                        sev_val, sev_src, sev_method, sev_ver, sev_scale = (
+                            _measure_leaf_severity(data, v_res.condition_name)
+                            if v_res.plant_part in {'leaf', 'whole_plant', 'other'} and scan_type != 'fruit'
+                            else (None, None, None, None, None)
+                        )
+                        result = Prediction(
+                            disease=disease_label,
+                            severity=sev_val,
+                            confidence=round(v_res.confidence, 2),
+                            predictor=f'gemini-vision:{v_res.model}',
+                            is_mock=False,
+                            severity_source=sev_src,
+                            severity_method=sev_method,
+                            severity_version=sev_ver,
+                            severity_scale=sev_scale,
+                        )
+                        diagnosis_details = DiagnosisDetails(
+                            plant_common_name=v_res.plant_common_name,
+                            plant_scientific_name=v_res.plant_scientific_name,
+                            plant_part=v_res.plant_part if v_res.plant_part in {'leaf', 'fruit', 'stem', 'whole_plant', 'other'} else 'leaf',
+                            condition_name=cond_display,
+                            is_healthy=v_res.is_healthy,
+                            causal_agent=v_res.causal_agent,
+                            summary=v_res.summary,
+                            symptoms=v_res.symptoms,
+                            treatment_steps=v_res.treatment_steps,
+                            prevention_steps=v_res.prevention_steps,
+                            analysis_engine=f'gemini-vision:{v_res.model}',
+                        )
+                        used_checkpoint_id = f'gemini:{v_res.model}'
+                        log_suffix = 'Fruit Log' if v_res.plant_part == 'fruit' else 'Field Log'
+                        used_vision = True
+                    except VisionAIError as err:
+                        logging.getLogger(__name__).warning('Vision AI unavailable (%s); falling back to local BioCLIP/CNN models.', type(err).__name__)
+
+                if not used_vision:
+                    detected_part = scan_type
+                    if detected_part == 'auto':
+                        if fruit_predictor is not None and (not requested_crop or requested_crop in supported_fruits) and hasattr(plant_verifier, 'classify_part'):
+                            detected_part = plant_verifier.classify_part(data)
+                        else:
+                            detected_part = 'leaf'
+
+                    if detected_part == 'fruit' and fruit_predictor is not None and (not requested_crop or requested_crop in supported_fruits):
+                        with stage('fruit_inference'):
+                            result = fruit_predictor.predict(data, crop=requested_crop or None)
+                        used_checkpoint_id = getattr(fruit_predictor, 'checkpoint_id', None)
+                        detected_crop = result.disease.split('_', 1)[1] if '_' in result.disease else (requested_crop or 'fruit')
+                        log_suffix = 'Fruit Log'
+                    elif requested_crop and requested_crop != 'tomato':
+                        if multicrop_predictor is None or requested_crop not in getattr(multicrop_predictor, 'supported_crops', ()):
+                            raise HTTPException(422, detail={"code": "unsupported_crop", "message":
+                                f"Crop '{crop}' is not supported by the installed model checkpoints."})
+                        with stage('multicrop_inference'):
+                            result = multicrop_predictor.predict(data, crop=requested_crop)
+                        used_checkpoint_id = getattr(multicrop_predictor, 'checkpoint_id', None)
+                        detected_crop = requested_crop
+                        log_suffix = 'Field Log'
+                    elif requested_crop == 'tomato' and predictor is not None:
                         with stage('tomato_inference'):
                             result = predictor.predict(data)
                         used_checkpoint_id = getattr(predictor, 'checkpoint_id', None)
-                    log_suffix = 'Field Log'
-                elif predictor is not None:
-                    with stage('tomato_inference'):
-                        result = predictor.predict(data)
-                    used_checkpoint_id = getattr(predictor, 'checkpoint_id', None)
-                    detected_crop = 'tomato'
-                    log_suffix = 'Field Log'
-                else:
-                    raise HTTPException(503, detail={"code": "model_unavailable", "message":
-                        "No plant disease model is available. Refresh model status before retrying."})
+                        detected_crop = 'tomato'
+                        log_suffix = 'Field Log'
+                    elif multicrop_predictor is not None:
+                        with stage('multicrop_inference'):
+                            mc_result = multicrop_predictor.predict(data, crop=requested_crop or None)
+                        used_checkpoint_id = getattr(multicrop_predictor, 'checkpoint_id', None)
+                        pv_crop = normalize_crop_label(mc_result.disease.split('___', 1)[0]) if '___' in mc_result.disease else 'tomato'
+
+                        bio_override = False
+                        if requested_crop == '' and openworld_classifier is not None:
+                            from model.agrisense_model.openworld import (
+                                build_offline_diagnosis,
+                                lookup_crop_entry,
+                                map_multicrop_disease_family,
+                            )
+                            with stage('openworld_bioclip_inference'):
+                                candidates = openworld_classifier.identify_species(data, top_k=5)
+                            if candidates:
+                                top_sp = candidates[0]
+                                pv_match = next((c for c in candidates if normalize_crop_label(c.slug) == pv_crop), None)
+                                pv_sim = pv_match.similarity if pv_match else -1.0
+                                # Reject PlantVillage crop hallucination if BioCLIP prefers a non-PV plant or strongly disagrees.
+                                if (not top_sp.in_plantvillage and (top_sp.similarity - pv_sim) >= 0.02) or (
+                                    not top_sp.in_plantvillage and pv_match is None
+                                ):
+                                    crop_entry = lookup_crop_entry(top_sp.slug)
+                                    if crop_entry is not None:
+                                        family = map_multicrop_disease_family(mc_result.disease, mc_result.severity)
+                                        disease_label, raw_diag = build_offline_diagnosis(
+                                            crop_entry,
+                                            family,
+                                            mc_result.severity,
+                                            analysis_engine='bioclip-openworld-fusion-v1',
+                                        )
+                                        confidence = round(min(94.0, max(52.0, 50.0 + (top_sp.similarity * 130.0))), 1)
+                                        result = Prediction(
+                                            disease=disease_label,
+                                            severity=mc_result.severity,
+                                            confidence=confidence,
+                                            predictor='bioclip-openworld-fusion-v1',
+                                            is_mock=False,
+                                            severity_source=mc_result.severity_source,
+                                            severity_method=mc_result.severity_method,
+                                            severity_version=mc_result.severity_version,
+                                            severity_scale=mc_result.severity_scale,
+                                        )
+                                        diagnosis_details = DiagnosisDetails(**raw_diag)
+                                        detected_crop = crop_entry.slug
+                                        log_suffix = 'Field Log'
+                                        bio_override = True
+
+                        if not bio_override:
+                            result = mc_result
+                            detected_crop = pv_crop
+                            if detected_crop == 'tomato' and isinstance(predictor, TrainedTomatoPredictor):
+                                with stage('tomato_inference'):
+                                    result = predictor.predict(data)
+                                used_checkpoint_id = getattr(predictor, 'checkpoint_id', None)
+                            log_suffix = 'Field Log'
+                    elif predictor is not None:
+                        with stage('tomato_inference'):
+                            result = predictor.predict(data)
+                        used_checkpoint_id = getattr(predictor, 'checkpoint_id', None)
+                        detected_crop = 'tomato'
+                        log_suffix = 'Field Log'
+                    else:
+                        raise HTTPException(503, detail={"code": "model_unavailable", "message":
+                            "No plant disease model is available. Refresh model status before retrying."})
 
             created_plant = False
             with connect(database_path) as db:
@@ -731,6 +914,9 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
                 database_path, upload_dir, plant_dict['id'], data,
                 image_extension(data), fields, now(), analysis,
             )
+            if not replay and diagnosis_details is not None:
+                save_diagnosis(upload_dir, saved['id'], diagnosis_details)
+            saved['diagnosis'] = load_diagnosis(upload_dir, saved['id']) or diagnosis_details
             return plant_dict, saved, detected_crop, created_plant, replay
 
         try:

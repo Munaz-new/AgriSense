@@ -52,8 +52,8 @@ export function TreatmentGuidance({
 
   const localized = localizedTreatmentContent(observation.disease, guidance, lang);
   const strings = getAppStrings(lang);
-  const checks = !guidance.unavailable ? symptomCheckAndTiming(observation.disease, lang) : null;
-  const videoPath = !guidance.unavailable ? treatmentVideoPath(observation.disease) : null;
+  const checks = !guidance.unavailable && !guidance.dynamic ? symptomCheckAndTiming(observation.disease, lang) : null;
+  const videoPath = !guidance.unavailable && !guidance.dynamic ? treatmentVideoPath(observation.disease) : null;
   const videoUrl = videoPath ? `${API_URL}${videoPath}` : null;
   const youtubeSearchUrl = !guidance.unavailable ? treatmentVideoSearchUrl(observation.disease) : null;
   const canSpeak = Platform.OS !== 'web' || typeof window !== 'undefined';
@@ -212,22 +212,22 @@ export function TreatmentGuidance({
               Play treatment video clip
             </Text>
           )}
-
-          {youtubeSearchUrl && (
-            <Text
-              accessibilityRole="link"
-              style={[s.muted, { color: colors.green, textDecorationLine: 'underline', fontWeight: '600' }]}
-              onPress={() => {
-                setLinkError('');
-                void Linking.openURL(youtubeSearchUrl).catch(() =>
-                  setLinkError(`Could not open tutorial search: ${youtubeSearchUrl}`),
-                );
-              }}
-            >
-              Watch university extension video tutorials on YouTube
-            </Text>
-          )}
         </View>
+      )}
+
+      {youtubeSearchUrl && (
+        <Text
+          accessibilityRole="link"
+          style={[s.muted, { color: colors.green, textDecorationLine: 'underline', fontWeight: '600' }]}
+          onPress={() => {
+            setLinkError('');
+            void Linking.openURL(youtubeSearchUrl).catch(() =>
+              setLinkError(`Could not open tutorial search: ${youtubeSearchUrl}`),
+            );
+          }}
+        >
+          Watch university extension video tutorials on YouTube
+        </Text>
       )}
 
       {localized.steps.length > 0 && (
@@ -288,6 +288,17 @@ export function TreatmentGuidance({
       )}
 
       <Text style={s.notice}>{GUIDANCE_LIMITATIONS}</Text>
+
+      {!!guidance.prevention?.length && (
+        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14, gap: 6 }}>
+          <Text style={[s.eyebrow, { color: colors.green }]}>Prevention steps</Text>
+          {guidance.prevention.map((tip, idx) => (
+            <Text key={`${observation.id}:prev:${idx}`} style={s.body}>
+              • {tip}
+            </Text>
+          ))}
+        </View>
+      )}
 
       {guidance.sources.length > 0 && (
         <View style={{ gap: 6 }}>

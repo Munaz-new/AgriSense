@@ -38,6 +38,8 @@ export function MoreScreen({ j }: { j: Journal }) {
   const [open, setOpen] = useState<string | null>('About AgriSense');
   const [urlInput, setUrlInput] = useState(j.serverUrl || '');
   const [urlStatus, setUrlStatus] = useState('');
+  const [visionKeyInput, setVisionKeyInput] = useState('');
+  const [visionStatus, setVisionStatus] = useState('');
   const strings = getAppStrings(j.language || 'en');
   return (
     <>
@@ -173,9 +175,62 @@ export function MoreScreen({ j }: { j: Journal }) {
                   </View>
                   {!!urlStatus && <Text style={s.notice}>{urlStatus}</Text>}
                 </View>
+                <View
+                  style={{
+                    backgroundColor: '#F3F7F4',
+                    borderRadius: 14,
+                    padding: 13,
+                    gap: 8,
+                  }}
+                >
+                  <Text style={s.label}>Open-World Vision AI (Any Random Plant)</Text>
+                  <Text style={s.muted}>
+                    {j.health?.vision_ai_configured
+                      ? `Active · Gemini (${j.health.vision_model || 'gemini-2.5-flash'}) ${j.health.vision_key_hint ? `[${j.health.vision_key_hint}]` : ''}`
+                      : 'Currently using Offline BioCLIP + PlantVillage Fallback. Add a free Gemini API key (aistudio.google.com) for expert diagnosis on any plant species.'}
+                  </Text>
+                  <Field
+                    label="Gemini API Key (AIza...)"
+                    value={visionKeyInput}
+                    setValue={setVisionKeyInput}
+                    disabled={j.busy}
+                    maxLength={200}
+                  />
+                  <View style={s.wrap}>
+                    <Button
+                      title="Save AI Key"
+                      compact
+                      disabled={j.busy || !visionKeyInput.trim()}
+                      onPress={() => {
+                        setVisionStatus('');
+                        void j.updateVisionConfig?.(visionKeyInput.trim()).then(ok => {
+                          if (ok) {
+                            setVisionKeyInput('');
+                            setVisionStatus('Open-World Vision AI enabled.');
+                          }
+                        });
+                      }}
+                    />
+                    {j.health?.vision_ai_configured && (
+                      <Button
+                        title="Disable Key"
+                        secondary
+                        compact
+                        disabled={j.busy}
+                        onPress={() => {
+                          setVisionStatus('');
+                          void j.updateVisionConfig?.('').then(ok => {
+                            if (ok) setVisionStatus('Switched back to Offline BioCLIP Fallback.');
+                          });
+                        }}
+                      />
+                    )}
+                  </View>
+                  {!!visionStatus && <Text style={s.notice}>{visionStatus}</Text>}
+                </View>
                 <Text style={s.notice}>
                   {j.health
-                    ? `Observation service connected · ${j.health.capabilities.tomato_analysis ? 'Tomato analysis available' : 'Record-only mode'}`
+                    ? `Observation service connected · ${j.health.vision_ai_configured ? 'Open-World Gemini Vision AI active' : j.health.open_world_analysis ? 'Open-World BioCLIP + Multi-Crop active' : j.health.capabilities.tomato_analysis ? 'Tomato analysis available' : 'Record-only mode'}`
                     : 'Observation service not connected'}
                 </Text>
                 <Button title="Check connection" secondary compact disabled={j.busy} onPress={() => void j.refresh()} />

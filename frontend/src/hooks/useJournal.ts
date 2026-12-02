@@ -304,6 +304,20 @@ export function useJournal() {
     }
   }
 
+  async function updateVisionConfig(apiKey: string, model?: string) {
+    try {
+      setError('');
+      await run(async () => {
+        await api.setVisionConfig(apiKey, model);
+        await loadPlants();
+      });
+      return true;
+    } catch(e) {
+      setError(e instanceof Error? e.message:'Could not update Vision AI settings.');
+      return false;
+    }
+  }
+
   function changeLanguage(next: GuideLanguage) {
     setLanguageState(next);
     try { if(typeof localStorage!=='undefined') localStorage.setItem('agrisense:lang',next); } catch { /* ignore */ }
@@ -428,7 +442,7 @@ export function useJournal() {
     humidity,setHumidity,soilType,setSoilType,condition,setCondition,observedAt,observedTimezone,
     trackingRef,setTrackingRef,notes,setNotes,pendingId,pendingAnalysis,busy,error,locked,navigate,
     language,changeLanguage,startOnScan,toggleStartOnScan,reclassifyResult,hasLastScannedImage: () => !!lastScannedImage.current,
-    serverUrl: typeof getApiUrl==='function'? getApiUrl():'',updateServerUrl,
+    serverUrl: typeof getApiUrl==='function'? getApiUrl():'',updateServerUrl,updateVisionConfig,
     openHistory,pick,validateImage,saveRecord,quickScan,clearDraft,selectPlant,startScan,addPlant,
     draftAvailable,draftMessage,draftRecoverySupported:draftStorageAvailable(),keepDraft,restoreDraft,forgetStoredDraft,
     updatePlantCrop,deletePlant,deleteObservation,refresh: () => run(loadPlants),setProgressRef: (value: string) => { setProgressRef(value); setProgress(null); }

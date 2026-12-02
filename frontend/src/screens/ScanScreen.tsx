@@ -547,11 +547,15 @@ export function ScanScreen({ j }: { j: Journal }) {
 
       <View style={[s.card, { backgroundColor: '#F5F7F4' }]}>
         <Badge>
-          {j.health?.multi_crop_analysis
-            ? 'Multi-crop & Tomato models available'
-            : j.health?.capabilities.tomato_analysis
-              ? 'Tomato model available'
-              : 'Photo record · analysis unavailable'}
+          {j.health?.vision_ai_configured
+            ? 'Open-World Vision AI + BioCLIP active'
+            : j.health?.open_world_analysis
+              ? 'BioCLIP Open-World + Multi-crop active'
+              : j.health?.multi_crop_analysis
+                ? 'Multi-crop & Tomato models available'
+                : j.health?.capabilities.tomato_analysis
+                  ? 'Tomato model available'
+                  : 'Photo record · analysis unavailable'}
         </Badge>
         <Text style={s.notice}>
           {j.health?.analysis_message || 'Connect to the backend to check analysis availability.'}

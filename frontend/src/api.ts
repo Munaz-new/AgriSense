@@ -78,6 +78,19 @@ function checkApiUrl() {
 }
 export type Plant = { id: string; name: string; created_at: string; crop_name: string | null };
 export type SoilCondition = 'Dry' | 'Normal' | 'Wet';
+export type DiagnosisDetails = {
+  plant_common_name: string;
+  plant_scientific_name: string | null;
+  plant_part: 'leaf' | 'fruit' | 'stem' | 'whole_plant' | 'other';
+  condition_name: string;
+  is_healthy: boolean;
+  causal_agent: string | null;
+  summary: string;
+  symptoms: string[];
+  treatment_steps: string[];
+  prevention_steps: string[];
+  analysis_engine: string;
+};
 export type Observation = {
   id: string; plant_id: string; image_path: string; created_at: string;
   prediction_score: number | null; disease: string | null; severity: number | null; confidence: number | null; predictor: string | null; is_mock: boolean;
@@ -86,6 +99,7 @@ export type Observation = {
   request_id: string | null; duplicate_of: string | null; checkpoint_id: string | null;
   severity_source: string | null; severity_method: string | null; severity_version: string | null; severity_scale: string | null;
   temperature: number | null; humidity: number | null; soil_type: string | null; soil_condition: SoilCondition | null;
+  diagnosis?: DiagnosisDetails | null;
 };
 export type ValidationResult = { is_valid: boolean; reason: string; message: string };
 export type SuitabilityState = { status: 'not_checked' | 'checking' | 'accepted' | 'rejected' | 'inconclusive' | 'unavailable'; message: string };
@@ -113,6 +127,7 @@ export type Progression = {
 };
 export type Health = { status: string; prediction_mode: string; is_mock: boolean;
   supported_crops?: string[]; supported_fruits?: string[]; apple_analysis?: boolean; multi_crop_analysis?: boolean; fruit_analysis?: boolean;
+  open_world_analysis?: boolean; vision_ai_configured?: boolean; vision_provider?: string | null; vision_model?: string | null; vision_key_hint?: string | null;
   capabilities: { record_only: boolean; tomato_analysis: boolean; technical_image_validation: boolean; plant_content_screening: boolean; severity_measurement: boolean; health_progression: boolean };
   analysis_message: string };
 export type RecordDetails = { request_id: string; observed_at: string | null; observed_timezone?: string | null; tracking_ref: string | null; notes: string | null };
@@ -122,20 +137,21 @@ export class ImageValidationError extends Error {
 }
 export type Environment = Pick<Observation, 'temperature' | 'humidity' | 'soil_type' | 'soil_condition'>;
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+async function request<T>(path: string, options?: RequestInit & { timeoutMs?: number }): Promise<T> {
   checkApiUrl();
   const route = path.split('?')[0].replace(/\/plants\/[^/]+/, '/plants/:id');
   const diagnostic = (state: string, status?: number, reference?: string) => {
     if (__DEV__) console.info('[AgriSense request]', { route, state, status, reference });
   };
+  const { timeoutMs = 30000, ...fetchOptions } = options || {};
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     diagnostic('started');
     const targetBase = getApiUrl();
-    const response = Platform.OS !== 'web' && options?.body instanceof FormData
-      ? await nativeMultipartUpload(`${targetBase}${path}`, options.body, controller.signal)
-      : await fetch(`${targetBase}${path}`, { ...options, signal: controller.signal });
+    const response = Platform.OS !== 'web' && fetchOptions?.body instanceof FormData
+      ? await nativeMultipartUpload(`${targetBase}${path}`, fetchOptions.body, controller.signal)
+      : await fetch(`${targetBase}${path}`, { ...fetchOptions, signal: controller.signal });
     const reference = response.headers?.get('x-agrisense-request-id') || undefined;
     diagnostic('response', response.status, reference);
     if (Platform.OS === 'web' && 'redirected' in response && response.redirected) {
@@ -218,6 +234,9 @@ async function imageForm(image: ImagePickerAsset): Promise<FormData> {
 
 export const api = {
   health: () => request<Health>('/health'),
+  setVisionConfig: (apiKey: string, model?: string) => request<{ configured: boolean; provider: string | null; model: string; key_hint: string | null }>('/vision-config', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ api_key: apiKey, model }),
+  }),
   plants: () => request<Plant[]>('/plants'),
   addPlant: (name: string, cropName: string | null = null, requestId?: string) => request<Plant>('/plants', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, crop_name: cropName, request_id: requestId }),
@@ -257,6 +276,6 @@ export const api = {
     for (const [key, value] of Object.entries(details)) {
       if (value !== null && value !== undefined && value !== '') form.append(key, String(value));
     }
-    return request<QuickScanResult>('/quick-scan', { method: 'POST', body: form });
+    return request<QuickScanResult>('/quick-scan', { method: 'POST', body: form, timeoutMs: 45000 });
   },
 };

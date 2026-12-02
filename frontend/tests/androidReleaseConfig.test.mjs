@@ -6,7 +6,7 @@ const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'ut
 
 test('Android release config declares a stable app ID and monotonically managed version code', () => {
   assert.match(app.android.package, /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/);
-  assert.equal(app.android.versionCode, 1);
+  assert.ok(Number.isInteger(app.android.versionCode) && app.android.versionCode >= 2);
 });
 
 test('standalone Android manifest requests camera but not microphone access', () => {

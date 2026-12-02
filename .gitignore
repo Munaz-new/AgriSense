@@ -29,6 +29,9 @@ build/
 *.db-*
 *.sqlite*
 backend/uploads/
+database/uploads/
+database/vision_config.json
+vision_config.json
 *.pt
 *.pth
 *.ckpt

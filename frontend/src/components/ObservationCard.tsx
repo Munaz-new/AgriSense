@@ -44,7 +44,8 @@ export function ObservationCard({
         : 'Historical analysis';
 
   const isHealthy = Boolean(
-    o.disease && (o.disease.toLowerCase().includes('healthy') || o.disease.toLowerCase().startsWith('fresh_')),
+    o.diagnosis ? o.diagnosis.is_healthy
+      : o.disease && (o.disease.toLowerCase().includes('healthy') || o.disease.toLowerCase().startsWith('fresh_')),
   );
   const hasConfidence = o.confidence !== null && o.confidence !== undefined && o.analysis_status !== 'not_requested';
   const confPct = hasConfidence ? Math.min(100, Math.max(0, o.confidence!)) : 0;
@@ -170,6 +171,39 @@ export function ObservationCard({
               <Text style={s.eyebrow}>Detected condition</Text>
               <Text style={[s.heading, { fontSize: 23, lineHeight: 29 }]}>{labels.disease}</Text>
             </View>
+
+            {o.diagnosis && (
+              <View
+                style={{
+                  backgroundColor: '#F3F8F4',
+                  borderRadius: 16,
+                  padding: 15,
+                  gap: 8,
+                  borderWidth: 1,
+                  borderColor: '#CBE0D2',
+                }}
+              >
+                <Text style={[s.eyebrow, { color: colors.green }]}>Plant &amp; disease profile</Text>
+                <Text style={s.heading}>
+                  {o.diagnosis.plant_common_name}
+                  {o.diagnosis.plant_scientific_name ? ` (${o.diagnosis.plant_scientific_name})` : ''}
+                </Text>
+                <Text style={s.muted}>
+                  Part: {o.diagnosis.plant_part.replace('_', ' ')}
+                  {o.diagnosis.causal_agent ? ` · Cause: ${o.diagnosis.causal_agent}` : ''}
+                </Text>
+                {!!o.diagnosis.symptoms?.length && (
+                  <View style={{ gap: 4, paddingTop: 4 }}>
+                    <Text style={[s.label, { fontSize: 13 }]}>Observed symptoms</Text>
+                    {o.diagnosis.symptoms.map((sym, idx) => (
+                      <Text key={`${o.id}:sym:${idx}`} style={s.body}>
+                        • {sym}
+                      </Text>
+                    ))}
+                  </View>
+                )}
+              </View>
+            )}
 
             <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
               <View
