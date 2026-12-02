@@ -260,10 +260,8 @@ export function PlantsScreen({ j }: { j: Journal }) {
                   {
                     minHeight: 36,
                     paddingHorizontal: 12,
-                    borderRadius: 9999,
-                    borderWidth: 1,
-                    borderColor: '#E5DFDE',
-                    backgroundColor: '#FAF8F8',
+                    borderRadius: 11,
+                    backgroundColor: '#FDF4F3',
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 6,
@@ -271,8 +269,8 @@ export function PlantsScreen({ j }: { j: Journal }) {
                   },
                 ]}
               >
-                <Icon name="trash" color={colors.muted} size={15} />
-                <Text style={[s.secondaryText, { color: colors.muted, fontSize: 13 }]}>Delete</Text>
+                <Icon name="trash" color={colors.error} size={15} />
+                <Text style={[s.secondaryText, { color: colors.error, fontSize: 13, fontWeight: '600' }]}>Delete</Text>
               </Pressable>
             </View>
 

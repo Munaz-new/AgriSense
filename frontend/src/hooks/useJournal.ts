@@ -3,14 +3,34 @@ import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 import { captureNativePhoto,pickedPhoto } from '../photoCapture';
 import { captureBrowserPhoto } from '../browserCamera';
-import { api,Observation,Plant,SoilCondition,ValidationResult,Health,Progression,ImageValidationError,PlantSuitabilityError,SuitabilityState } from '../api';
+import { api,getApiUrl,setCustomApiUrl,Observation,Plant,SoilCondition,ValidationResult,Health,Progression,ImageValidationError,PlantSuitabilityError,SuitabilityState } from '../api';
 import { observationTime,retryId,captureObservation,scanBlockers,canAnalyzeCrop } from '../recordState';
+import type { GuideLanguage } from '../treatmentGuidance';
 import type { Screen } from '../navigation/BottomNav';
 import { draftStorageAvailable,writeDraft,readDraft,removeDraft } from '../draftStore';
 
+const VALID_LANGUAGES = new Set<GuideLanguage>(['en','kn','hi','mr','ta','te','ml','es']);
+function loadStoredLanguage(): GuideLanguage {
+  try {
+    if(typeof localStorage!=='undefined') {
+      const val=localStorage.getItem('agrisense:lang') as GuideLanguage|null;
+      if(val&&VALID_LANGUAGES.has(val)) return val;
+    }
+  } catch { /* ignore */ }
+  return 'en';
+}
+function loadStartOnScan(): boolean {
+  try {
+    if(typeof localStorage!=='undefined') return localStorage.getItem('agrisense:start_on_scan')==='1';
+  } catch { /* ignore */ }
+  return false;
+}
+
 export function useJournal() {
   const [health,setHealth]=useState<Health|null>(null);
-  const [screen,setScreen]=useState<Screen>('home');
+  const [language,setLanguageState]=useState<GuideLanguage>(() => loadStoredLanguage());
+  const [startOnScan,setStartOnScanState]=useState<boolean>(() => loadStartOnScan());
+  const [screen,setScreen]=useState<Screen>(() => (loadStartOnScan()? 'scan':'home'));
   const [records,setRecords]=useState<Record<string,Observation[]>>({});
   const [plants,setPlants]=useState<Plant[]>([]);
   const [selected,setSelected]=useState<Plant|null>(null);
@@ -18,6 +38,7 @@ export function useJournal() {
   const [progress,setProgress]=useState<Progression|null>(null);
   const [progressRef,setProgressRef]=useState('');
   const [result,setResult]=useState<Observation|null>(null);
+  const lastScannedImage=useRef<ImagePicker.ImagePickerAsset|null>(null);
   const [name,setName]=useState('');
   const [cropName,setCropName]=useState('');
   const [cropChoice,setCropChoice]=useState<'tomato'|'apple'|'other'|'unknown'>('unknown');
@@ -233,24 +254,26 @@ export function useJournal() {
       clearDraft(); setResult(saved); setScreen('result');
     },true);
   }
-  async function quickScan(cropOverride?: string) {
+  async function quickScan(cropOverride?: string,modeOverride?: 'auto'|'leaf'|'fruit',imageOverride?: ImagePicker.ImagePickerAsset|null) {
+    const activeImage=imageOverride??image;
     if(pendingPlant) { setError('Finish the pending plant save in My Plants first.'); return; }
-    if(locked||operation.current||!image) return;
+    if(locked||operation.current||!activeImage) return;
     if(!health||(!health.capabilities.tomato_analysis&&!health.multi_crop_analysis&&!health.fruit_analysis)) {
       setError('Disease analysis is unavailable. Refresh connection status and retry.');
       return;
     }
     const chosenCrop=(cropOverride??quickCrop).trim().toLowerCase();
+    const chosenMode=modeOverride??scanType;
     await run(async () => {
-      const timestamp=observationTime(observedAt);
+      const timestamp=observationTime(observedAt||new Date().toISOString());
       const id=retryId(pendingId);
       setPendingId(id); setPendingAnalysis(true);
-      const outcome=await api.quickScan(image,{
+      const outcome=await api.quickScan(activeImage,{
         request_id: id,
         crop: chosenCrop&&chosenCrop!=='auto'? chosenCrop:null,
-        scan_type: scanType,
+        scan_type: chosenMode,
         observed_at: timestamp,
-        observed_timezone: observedTimezone,
+        observed_timezone: observedTimezone||captureObservation().observedTimezone,
         notes: notes.trim()||null,
       });
       const [items,comparison]=await Promise.all([
@@ -262,10 +285,49 @@ export function useJournal() {
       setRecords(previous => ({ ...previous,[outcome.plant.id]: items }));
       setObservations(items);
       setProgress(comparison);
+      lastScannedImage.current=activeImage;
       clearDraft();
       setResult(outcome.observation);
       setScreen('result');
     },true);
+  }
+
+  async function updateServerUrl(nextUrl: string) {
+    try {
+      setCustomApiUrl(nextUrl);
+      setError('');
+      await run(loadPlants);
+      return true;
+    } catch(e) {
+      setError(e instanceof Error? e.message:'Enter a valid backend URL.');
+      return false;
+    }
+  }
+
+  function changeLanguage(next: GuideLanguage) {
+    setLanguageState(next);
+    try { if(typeof localStorage!=='undefined') localStorage.setItem('agrisense:lang',next); } catch { /* ignore */ }
+  }
+
+  function toggleStartOnScan(next: boolean) {
+    setStartOnScanState(next);
+    try {
+      if(typeof localStorage!=='undefined') {
+        if(next) localStorage.setItem('agrisense:start_on_scan','1');
+        else localStorage.removeItem('agrisense:start_on_scan');
+      }
+    } catch { /* ignore */ }
+  }
+
+  async function reclassifyResult(mode: 'leaf'|'fruit',crop: string) {
+    setScanType(mode);
+    setQuickCrop(crop);
+    if(lastScannedImage.current) {
+      await quickScan(crop,mode,lastScannedImage.current);
+      return;
+    }
+    setImage(null);
+    navigate('scan');
   }
 
   function selectPlant(plant: Plant) {
@@ -365,6 +427,8 @@ export function useJournal() {
     pendingPlant,discardPendingPlant: () => { if(!busy) setPendingPlant(null); },
     humidity,setHumidity,soilType,setSoilType,condition,setCondition,observedAt,observedTimezone,
     trackingRef,setTrackingRef,notes,setNotes,pendingId,pendingAnalysis,busy,error,locked,navigate,
+    language,changeLanguage,startOnScan,toggleStartOnScan,reclassifyResult,hasLastScannedImage: () => !!lastScannedImage.current,
+    serverUrl: typeof getApiUrl==='function'? getApiUrl():'',updateServerUrl,
     openHistory,pick,validateImage,saveRecord,quickScan,clearDraft,selectPlant,startScan,addPlant,
     draftAvailable,draftMessage,draftRecoverySupported:draftStorageAvailable(),keepDraft,restoreDraft,forgetStoredDraft,
     updatePlantCrop,deletePlant,deleteObservation,refresh: () => run(loadPlants),setProgressRef: (value: string) => { setProgressRef(value); setProgress(null); }

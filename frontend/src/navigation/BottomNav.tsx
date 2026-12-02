@@ -1,38 +1,43 @@
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon, IconName } from '../components/Icon';
+import { getAppStrings, type GuideLanguage } from '../treatmentGuidance';
 import { colors } from '../theme';
 
 export type Screen = 'home' | 'plants' | 'scan' | 'history' | 'more' | 'result' | 'dashboard';
 
-const tabs: { screen: Screen; label: string; icon: IconName }[] = [
-  { screen: 'home', label: 'Home', icon: 'home' },
-  { screen: 'plants', label: 'My Plants', icon: 'plants' },
-  { screen: 'scan', label: 'Scan', icon: 'scan' },
-  { screen: 'history', label: 'History', icon: 'history' },
-  { screen: 'more', label: 'More', icon: 'more' },
+const tabs: { screen: Screen; key: 'navHome' | 'navPlants' | 'navScan' | 'navHistory' | 'navMore'; icon: IconName }[] = [
+  { screen: 'home', key: 'navHome', icon: 'home' },
+  { screen: 'plants', key: 'navPlants', icon: 'plants' },
+  { screen: 'scan', key: 'navScan', icon: 'scan' },
+  { screen: 'history', key: 'navHistory', icon: 'history' },
+  { screen: 'more', key: 'navMore', icon: 'more' },
 ];
 
 export function BottomNav({
   screen,
   onNavigate,
   busy,
+  language = 'en',
 }: {
   screen: Screen;
   onNavigate: (screen: Screen) => void;
   busy: boolean;
+  language?: GuideLanguage;
 }) {
   const active = screen === 'result' ? 'scan' : screen === 'dashboard' ? 'history' : screen;
+  const labels = getAppStrings(language);
   return (
     <View accessibilityRole="tablist" style={styles.bar}>
       {tabs.map(tab => {
         const isActive = active === tab.screen;
         const isScan = tab.screen === 'scan';
+        const label = labels[tab.key];
         return (
           <Pressable
             key={tab.screen}
             accessibilityRole="tab"
-            accessibilityLabel={tab.label}
+            accessibilityLabel={label}
             accessibilityState={{ selected: isActive, disabled: busy }}
             disabled={busy}
             onPress={() => onNavigate(tab.screen)}
@@ -65,7 +70,7 @@ export function BottomNav({
                 isActive && { color: colors.green, fontWeight: '800' },
               ]}
             >
-              {tab.label}
+              {label}
             </Text>
             {!isScan && (
               <View
@@ -102,10 +107,11 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     borderTopWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: '#FFFFFF',
+    borderColor: 'rgba(19, 32, 25, 0.06)',
+    backgroundColor: Platform.OS === 'web' ? 'rgba(255, 255, 255, 0.94)' : '#FFFFFF',
+    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(16px)' } as object) : {}),
     paddingTop: 7,
-    paddingBottom: 8,
+    paddingBottom: 9,
     paddingHorizontal: 10,
     ...barShadow,
   },

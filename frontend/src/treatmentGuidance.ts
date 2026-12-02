@@ -277,14 +277,16 @@ export function treatmentVideoSearchUrl(disease: string | null): string {
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${readable} ${suffix}`)}`;
 }
 
-export type GuideLanguage = 'en' | 'hi' | 'mr' | 'ta' | 'te' | 'es';
+export type GuideLanguage = 'en' | 'kn' | 'hi' | 'mr' | 'ta' | 'te' | 'ml' | 'es';
 
 export const GUIDE_LANGUAGES: ReadonlyArray<{ code: GuideLanguage; label: string; speechLang: string }> = [
   { code: 'en', label: 'English', speechLang: 'en-US' },
+  { code: 'kn', label: 'ಕನ್ನಡ', speechLang: 'kn-IN' },
   { code: 'hi', label: 'हिन्दी', speechLang: 'hi-IN' },
   { code: 'mr', label: 'मराठी', speechLang: 'mr-IN' },
   { code: 'ta', label: 'தமிழ்', speechLang: 'ta-IN' },
   { code: 'te', label: 'తెలుగు', speechLang: 'te-IN' },
+  { code: 'ml', label: 'മലയാളം', speechLang: 'ml-IN' },
   { code: 'es', label: 'Español', speechLang: 'es-ES' },
 ];
 
@@ -304,6 +306,37 @@ type LocalizedTemplate = {
 };
 
 const LOCALIZED_GUIDES: Readonly<Record<Exclude<GuideLanguage, 'en'>, LocalizedTemplate>> = {
+  kn: {
+    heading: 'ಸುಲಭ ಚಿಕಿತ್ಸೆ ಮತ್ತು ಆರೈಕೆ ಕ್ರಮಗಳು',
+    listen: 'ಧ್ವನಿಯಲ್ಲಿ ಕೇಳಿ',
+    stop: 'ಧ್ವನಿ ನಿಲ್ಲಿಸಿ',
+    doneSuffix: 'ಪೂರ್ಣ',
+    healthySummary: 'ಈ ಫೋಟೋದಲ್ಲಿ ಯಾವುದೇ ಸ್ಪಷ್ಟ ರೋಗದ ಲಕ್ಷಣ ಕಂಡುಬಂದಿಲ್ಲ. ನಿಯಮಿತ ಆರೈಕೆ ಮುಂದುವರಿಸಿ.',
+    healthySteps: [
+      '1. ಸಸ್ಯದ ಬೇರಿಗೆ ಮಾತ್ರ ನೀರು ಹಾಕಿ; ಎಲೆಗಳ ಮೇಲೆ ಅನಾವಶ್ಯಕವಾಗಿ ನೀರು ಸಿಂಪಡಿಸಬೇಡಿ.',
+      '2. ಉತ್ತಮ ಗಾಳಿ ಮತ್ತು ಸೂರ್ಯನ ಬೆಳಕಿಗಾಗಿ ದಟ್ಟವಾದ ಕೊಂಬೆಗಳನ್ನು ಸ್ವಲ್ಪ ಕತ್ತರಿಸಿ.',
+      '3. ಹೊಸ ಕಲೆಗಳು ಕಂಡುಬಂದರೆ 5–7 ದಿನಗಳಲ್ಲಿ ಮತ್ತೆ ಫೋಟೋ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.',
+    ],
+    rotSummary: 'ಹಣ್ಣಿನಲ್ಲಿ ಕೊಳೆತ ಅಥವಾ ಹಾಳಾದ ಲಕ್ಷಣಗಳು ಕಾಣಿಸುತ್ತಿವೆ. ಉಳಿದ ಉತ್ತಮ ಹಣ್ಣುಗಳನ್ನು ಕಾಪಾಡಲು ತಕ್ಷಣ ಬೇರ್ಪಡಿಸಿ.',
+    rotSteps: [
+      '1. ಕೊಳೆತ ಹಣ್ಣನ್ನು ಗಿಡದಿಂದ ತಕ್ಷಣ ತೆಗೆದು ಆರೋಗ್ಯಕರ ಹಣ್ಣುಗಳಿಂದ ದೂರವಿಡಿ.',
+      '2. ಬುಟ್ಟಿಗಳು ಮತ್ತು ಕತ್ತರಿಗಳನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸಿ; ಹಾಳಾದ ಹಣ್ಣುಗಳನ್ನು ಸಂಗ್ರಹದಲ್ಲಿ ಮಿಶ್ರಣ ಮಾಡಬೇಡಿ.',
+      '3. ಹತ್ತಿರದ ಎಲೆಗಳನ್ನು ಸಹ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಸ್ಥಳೀಯ ಕೃಷಿ ಸಲಹೆಗಾರರನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+    ],
+    fungalSummary: 'ಎಲೆಗಳ ಮೇಲೆ ಚುಕ್ಕೆ ಅಥವಾ ಶಿಲೀಂಧ್ರ ರೋಗದ ಲಕ್ಷಣಗಳು ಕಾಣಿಸಿವೆ. ಕೆಳಗಿನ ಕ್ರಮಗಳನ್ನು ಅನುಸರಿಸಿ:',
+    fungalSteps: [
+      '1. ಹೆಚ್ಚು ಕಲೆಗಳಿರುವ ಕೆಳಗಿನ ಮತ್ತು ಸೋಂಕಿತ ಎಲೆಗಳನ್ನು ಕತ್ತರಿಸಿ ತೋಟದಿಂದ ದೂರ ವಿಲೇವಾರಿ ಮಾಡಿ (ಗೊಬ್ಬರಕ್ಕೆ ಹಾಕಬೇಡಿ).',
+      '2. ಮೇಲಿನಿಂದ ಸಿಂಪಡಿಸದೆ ಕೇವಲ ಬೇರಿನ ಮಣ್ಣಿಗೆ ನೀರು ನೀಡಿ.',
+      '3. ಗಾಳಿಯ ಸಂಚಾರ ಹೆಚ್ಚಿಸಲು ದಟ್ಟವಾದ ಕೊಂಬೆಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ ಮತ್ತು ಬಳಸಿದ ಉಪಕರಣಗಳನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸಿ.',
+      '4. ನಿಮ್ಮ ಬೆಳೆಗೆ ಸುರಕ್ಷಿತ ಮತ್ತು ಶಿಫಾರಸು ಮಾಡಿದ ಔಷಧದ ಬಗ್ಗೆ ಸ್ಥಳೀಯ ಕೃಷಿ ಕೇಂದ್ರದಿಂದ ದೃಢೀಕರಿಸಿಕೊಳ್ಳಿ.',
+    ],
+    viralSummary: 'ಕೀಟ, ರಸ ಹೀರುವ ಹುಳು ಅಥವಾ ವೈರಲ್ ಒತ್ತಡದ ಲಕ್ಷಣಗಳು ಕಾಣಿಸಿವೆ:',
+    viralSteps: [
+      '1. ಎಲೆಗಳ ಕೆಳಭಾಗದಲ್ಲಿ ಸಣ್ಣ ಹುಳುಗಳು, ಬಿಳಿ ನೊಣ ಅಥವಾ ಬಲೆ ಇದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.',
+      '2. ಸೋಂಕಿತ ಗಿಡವನ್ನು ಮುಟ್ಟಿದ ನಂತರ ಕೈ ಮತ್ತು ಉಪಕರಣಗಳನ್ನು ತೊಳೆಯಿರಿ.',
+      '3. ಯಾವುದೇ ಸಿಂಪಡಣೆ ಮೊದಲು ಸ್ಥಳೀಯ ಕೃಷಿ ತಜ್ಞರ ಸಲಹೆ ಪಡೆಯಿರಿ.',
+    ],
+  },
   hi: {
     heading: 'उपचार और देखभाल के आसान चरण',
     listen: 'आवाज़ में सुनें',
@@ -428,6 +461,37 @@ const LOCALIZED_GUIDES: Readonly<Record<Exclude<GuideLanguage, 'en'>, LocalizedT
       '3. స్థానిక వ్యవసాయ సలహా కేంద్రం సూచనల ప్రకారం నివారణ చర్యలు తీసుకోండి.',
     ],
   },
+  ml: {
+    heading: 'ചികിത്സയും പരിചരണ ഘട്ടങ്ങളും',
+    listen: 'ശബ്ദത്തിൽ കേൾക്കുക',
+    stop: 'നിർത്തുക',
+    doneSuffix: 'പൂർത്തിയായി',
+    healthySummary: 'ഈ ചിത്രത്തിൽ വ്യക്തമായ രോഗലക്ഷണങ്ങൾ കാണുന്നില്ല. പതിവ് പരിചരണം തുടരുക.',
+    healthySteps: [
+      '1. ചെടിയുടെ വേരിൽ മാത്രം വെള്ളം ഒഴിക്കുക; ഇലകൾ നനയ്ക്കുന്നത് ഒഴിവാക്കുക.',
+      '2. വായുസഞ്ചാരവും വെയിലും ലഭിക്കാൻ തിങ്ങിയ കൊമ്പുകൾ വെട്ടിമാറ്റുക.',
+      '3. പുതിയ പാടുകൾ കണ്ടാൽ 5–7 ദിവസത്തിനുള്ളിൽ വീണ്ടും സ്കാൻ ചെയ്യുക.',
+    ],
+    rotSummary: 'പഴത്തിൽ അഴുകലോ കേടുപാടുകളോ കാണപ്പെടുന്നു. മറ്റുള്ളവയെ സംരക്ഷിക്കാൻ ഉടൻ മാറ്റുക.',
+    rotSteps: [
+      '1. അഴുകിയ പഴങ്ങൾ ചെടിയിൽ നിന്ന് നീക്കം ചെയ്ത് നല്ല പഴങ്ങളിൽ നിന്ന് അകറ്റി വെക്കുക.',
+      '2. കുട്ടകളും കത്രികയും വൃത്തിയാക്കുക; അഴുകിയ പഴങ്ങൾ ശേഖരത്തിൽ കലർത്തരുത്.',
+      '3. അടുത്തുള്ള ഇലകളും സ്കാൻ ചെയ്ത് കൃഷി ഓഫീസറുടെ ഉപദേശം തേടുക.',
+    ],
+    fungalSummary: 'ഇലകളിൽ പുള്ളി അല്ലെങ്കിൽ ഫംഗസ് രോഗലക്ഷണങ്ങൾ കാണുന്നു:',
+    fungalSteps: [
+      '1. കൂടുതൽ പാടുകളുള്ള താഴത്തെ ഇലകൾ മുറിച്ചു മാറ്റി നശിപ്പിക്കുക (കമ്പോസ്റ്റിൽ ഇടരുത്).',
+      '2. മുകളിൽ നിന്ന് തളിക്കാതെ മണ്ണിൽ വേരിനോട് ചേർന്ന് വെള്ളം നൽകുക.',
+      '3. വായുസഞ്ചാരം വർദ്ധിപ്പിക്കാൻ കൊമ്പുകൾ ഒരുക്കുകയും ഉപകരണങ്ങൾ വൃത്തിയാക്കുകയും ചെയ്യുക.',
+      '4. അനുയോജ്യമായ ചികിത്സയ്ക്കായി അടുത്തുള്ള കൃഷിഭവനുമായി ബന്ധപ്പെടുക.',
+    ],
+    viralSummary: 'കീടങ്ങളോ വൈറസ് ബാധയോ ഉണ്ടാകാനുള്ള ലക്ഷണങ്ങൾ കാണുന്നു:',
+    viralSteps: [
+      '1. ഇലകളുടെ അടിവശത്ത് കീടങ്ങളോ വെള്ളീച്ചയോ ഉണ്ടോ എന്ന് പരിശോധിക്കുക.',
+      '2. രോഗം ബാധിച്ച ചെടി തൊട്ട ശേഷം കൈകളും കത്രികയും കഴുകുക.',
+      '3. കീടനാശിനി പ്രയോഗിക്കുന്നതിന് മുമ്പ് കൃഷി വിദഗ്ധന്റെ ഉപദേശം തേടുക.',
+    ],
+  },
   es: {
     heading: 'Pasos claros de manejo y cuidado',
     listen: 'Escuchar guía',
@@ -532,30 +596,617 @@ export function toggleChecklistIndex(observationId: string, index: number): numb
   return next;
 }
 
-export function speakGuidanceText(text: string, speechLang: string, onEnd?: () => void): boolean {
-  try {
-    const win = typeof window !== 'undefined' ? (window as unknown as { speechSynthesis?: SpeechSynthesis; SpeechSynthesisUtterance?: typeof SpeechSynthesisUtterance }) : null;
-    if (!win?.speechSynthesis || !win?.SpeechSynthesisUtterance) return false;
-    win.speechSynthesis.cancel();
-    const utterance = new win.SpeechSynthesisUtterance(text);
-    utterance.lang = speechLang;
-    utterance.rate = 0.95;
-    if (onEnd) {
-      utterance.onend = onEnd;
-      utterance.onerror = onEnd;
-    }
-    win.speechSynthesis.speak(utterance);
-    return true;
-  } catch {
-    return false;
+let activeSpeechSession = 0;
+let activeAudioElement: HTMLAudioElement | null = null;
+
+function ensureNoReferrerMeta(): void {
+  if (typeof document === 'undefined' || !document.head) return;
+  const existing = document.head.querySelector('meta[name="referrer"]') as HTMLMetaElement | null;
+  if (existing) {
+    existing.content = 'no-referrer';
+    return;
   }
+  const meta = document.createElement('meta');
+  meta.name = 'referrer';
+  meta.content = 'no-referrer';
+  document.head.appendChild(meta);
+}
+
+function splitSpeechChunks(text: string, maxLen = 150): string[] {
+  const cleaned = text.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return [];
+  const sentences = cleaned.split(/(?<=[.!?।॥])\s+/);
+  const chunks: string[] = [];
+  let current = '';
+  for (const sentence of sentences) {
+    if (`${current} ${sentence}`.trim().length <= maxLen) {
+      current = `${current} ${sentence}`.trim();
+    } else {
+      if (current) chunks.push(current);
+      if (sentence.length <= maxLen) {
+        current = sentence;
+      } else {
+        const words = sentence.split(' ');
+        let part = '';
+        for (const word of words) {
+          if (`${part} ${word}`.trim().length <= maxLen) {
+            part = `${part} ${word}`.trim();
+          } else {
+            if (part) chunks.push(part);
+            part = word;
+          }
+        }
+        current = part;
+      }
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+async function playAudioFallbackChunks(
+  chunks: string[],
+  baseLang: string,
+  session: number,
+  callbacks?: { onStart?: () => void; onEnd?: () => void; onError?: (reason: string) => void },
+): Promise<boolean> {
+  if (typeof Audio === 'undefined' || !chunks.length) return false;
+  ensureNoReferrerMeta();
+
+  // Reuse a single Audio instance created synchronously inside the tap handler
+  // so Chromium/Brave preserves autoplay activation across sequential chunks.
+  const audio = new Audio();
+  activeAudioElement = audio;
+  let notifiedStart = false;
+
+  for (const chunk of chunks) {
+    if (session !== activeSpeechSession) return true;
+    let chunkPlayed = false;
+    for (const clientName of ['tw-ob', 'gtx'] as const) {
+      if (session !== activeSpeechSession) return true;
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=${clientName}&tl=${encodeURIComponent(baseLang)}&q=${encodeURIComponent(chunk)}`;
+      chunkPlayed = await new Promise<boolean>(resolve => {
+        if (session !== activeSpeechSession) {
+          resolve(false);
+          return;
+        }
+        let done = false;
+        const cleanup = () => {
+          audio.onplaying = null;
+          audio.onended = null;
+          audio.onerror = null;
+        };
+        const finish = (ok: boolean) => {
+          if (done) return;
+          done = true;
+          cleanup();
+          resolve(ok);
+        };
+        const timer = setTimeout(() => finish(false), 12000);
+        audio.onplaying = () => {
+          if (!notifiedStart && session === activeSpeechSession) {
+            notifiedStart = true;
+            callbacks?.onStart?.();
+          }
+        };
+        audio.onended = () => {
+          clearTimeout(timer);
+          finish(true);
+        };
+        audio.onerror = () => {
+          clearTimeout(timer);
+          finish(false);
+        };
+        audio.src = url;
+        audio.play().catch(() => {
+          clearTimeout(timer);
+          finish(false);
+        });
+      });
+      if (chunkPlayed || session !== activeSpeechSession) break;
+    }
+    if (!chunkPlayed) {
+      if (activeAudioElement === audio) activeAudioElement = null;
+      return false;
+    }
+  }
+  if (activeAudioElement === audio) activeAudioElement = null;
+  if (session === activeSpeechSession) callbacks?.onEnd?.();
+  return true;
+}
+
+function getNativeSpeech(): {
+  speak: (text: string, options?: Record<string, unknown>) => void;
+  stop: () => Promise<void> | void;
+} | null {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.product === 'ReactNative') {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      return require('expo-speech');
+    }
+  } catch {
+    // Ignore in web browser or Node test runtimes.
+  }
+  return null;
 }
 
 export function stopGuidanceSpeech(): void {
+  activeSpeechSession += 1;
   try {
-    const win = typeof window !== 'undefined' ? (window as unknown as { speechSynthesis?: SpeechSynthesis }) : null;
+    const nativeSpeech = getNativeSpeech();
+    if (nativeSpeech) {
+      void nativeSpeech.stop();
+    }
+    if (activeAudioElement) {
+      activeAudioElement.pause();
+      activeAudioElement.src = '';
+      activeAudioElement = null;
+    }
+    const win =
+      typeof window !== 'undefined'
+        ? (window as unknown as { speechSynthesis?: SpeechSynthesis })
+        : null;
     win?.speechSynthesis?.cancel();
   } catch {
-    // Ignore errors when speech synthesis is unavailable.
+    // Ignore cleanup errors when speech APIs are absent.
+  }
+}
+
+export async function speakGuidanceText(
+  text: string,
+  speechLang: string,
+  callbacks?: { onStart?: () => void; onEnd?: () => void; onError?: (reason: string) => void },
+): Promise<boolean> {
+  stopGuidanceSpeech();
+  const session = activeSpeechSession;
+  const baseLang = speechLang.split('-')[0].toLowerCase();
+
+  const nativeSpeech = getNativeSpeech();
+  if (nativeSpeech) {
+    return new Promise<boolean>(resolve => {
+      try {
+        callbacks?.onStart?.();
+        nativeSpeech.speak(text, {
+          language: speechLang,
+          rate: 0.95,
+          onDone: () => {
+            if (session === activeSpeechSession) callbacks?.onEnd?.();
+            resolve(true);
+          },
+          onStopped: () => {
+            if (session === activeSpeechSession) callbacks?.onEnd?.();
+            resolve(true);
+          },
+          onError: () => {
+            if (session === activeSpeechSession) {
+              callbacks?.onEnd?.();
+              callbacks?.onError?.('Device voice engine could not speak this language. Install Android Google Text-to-Speech language data in system settings.');
+            }
+            resolve(false);
+          },
+        });
+      } catch {
+        callbacks?.onEnd?.();
+        callbacks?.onError?.('Android speech synthesis could not start.');
+        resolve(false);
+      }
+    });
+  }
+
+  const win =
+    typeof window !== 'undefined'
+      ? (window as unknown as {
+          speechSynthesis?: SpeechSynthesis;
+          SpeechSynthesisUtterance?: typeof SpeechSynthesisUtterance;
+        })
+      : null;
+
+  if (win?.speechSynthesis && win?.SpeechSynthesisUtterance) {
+    try {
+      const synth = win.speechSynthesis;
+      // Check voices synchronously so fallback audio stays inside the user tap gesture.
+      const voices = synth.getVoices();
+      const matchingVoice =
+        voices.find(v => v.lang.toLowerCase() === speechLang.toLowerCase()) ||
+        voices.find(v => v.lang.toLowerCase().startsWith(`${baseLang}-`) || v.lang.toLowerCase() === baseLang) ||
+        (baseLang === 'en' ? voices[0] : undefined);
+
+      if (matchingVoice) {
+        const spokenNative = await new Promise<boolean>(resolve => {
+          const utterance = new win.SpeechSynthesisUtterance!(text);
+          utterance.voice = matchingVoice;
+          utterance.lang = matchingVoice.lang || speechLang;
+          utterance.rate = 0.95;
+          let started = false;
+          const watchdog = setTimeout(() => {
+            if (!started) {
+              synth.cancel();
+              resolve(false);
+            }
+          }, 900);
+          utterance.onstart = () => {
+            started = true;
+            clearTimeout(watchdog);
+            callbacks?.onStart?.();
+          };
+          utterance.onend = () => {
+            clearTimeout(watchdog);
+            if (session === activeSpeechSession) callbacks?.onEnd?.();
+            resolve(true);
+          };
+          utterance.onerror = () => {
+            clearTimeout(watchdog);
+            resolve(started);
+          };
+          synth.speak(utterance);
+        });
+        if (spokenNative || session !== activeSpeechSession) return spokenNative;
+      }
+    } catch {
+      // Fall through cleanly to HTML5 audio fallback.
+    }
+  }
+
+  const chunks = splitSpeechChunks(text);
+  const ok = await playAudioFallbackChunks(chunks, baseLang, session, callbacks);
+  if (!ok && session === activeSpeechSession) {
+    callbacks?.onEnd?.();
+    callbacks?.onError?.(
+      'Voice playback could not start in this browser (no offline Linux speech engine and cloud audio was blocked). Turn off Brave Shields for localhost or install speech-dispatcher + espeak-ng.',
+    );
+  }
+  return ok;
+}
+
+export type AppStrings = {
+  navHome: string;
+  navPlants: string;
+  navScan: string;
+  navHistory: string;
+  navMore: string;
+  quickScanTop: string;
+  heroEyebrow: string;
+  heroHeadline: string;
+  heroSub: string;
+  scanPlantBtn: string;
+  scanTitle: string;
+  scanSubtitle: string;
+  takePhoto: string;
+  retakePhoto: string;
+  chooseGallery: string;
+  quickDiagnoseBtn: string;
+  resultTitle: string;
+  resultSubtitle: string;
+  healthDashboardBtn: string;
+  viewHistoryBtn: string;
+  scanAnotherBtn: string;
+  wrongCropLabel: string;
+  symptomCheckLabel: string;
+  timingLabel: string;
+  startOnScanTitle: string;
+  startOnScanDesc: string;
+};
+
+const EN_STRINGS: AppStrings = {
+  navHome: 'Home',
+  navPlants: 'My Plants',
+  navScan: 'Scan',
+  navHistory: 'History',
+  navMore: 'More',
+  quickScanTop: 'Quick Scan',
+  heroEyebrow: 'Your growing journal',
+  heroHeadline: 'A little closer to your plants.',
+  heroSub: 'Your plants, one observation at a time.',
+  scanPlantBtn: 'Scan Plant',
+  scanTitle: 'Scan plant leaf',
+  scanSubtitle: 'Take a photo or upload from gallery — AgriSense detects the plant, disease, and treatment.',
+  takePhoto: 'Take Photo',
+  retakePhoto: 'Retake Photo',
+  chooseGallery: 'Choose from Gallery',
+  quickDiagnoseBtn: 'Quick Scan & Auto-Diagnose (1 Step)',
+  resultTitle: 'Observation saved',
+  resultSubtitle: 'Your photo, diagnosis summary, and treatment clip are ready.',
+  healthDashboardBtn: 'Health dashboard',
+  viewHistoryBtn: 'View plant history',
+  scanAnotherBtn: 'Scan another leaf or fruit',
+  wrongCropLabel: 'Wrong crop detected? Re-scan this photo as:',
+  symptomCheckLabel: 'What to check on your leaf / fruit',
+  timingLabel: 'Best care timing & weather cue',
+  startOnScanTitle: 'Open directly to Scanner',
+  startOnScanDesc: 'Launch straight into the camera & gallery scanner instead of Home.',
+};
+
+const LOCAL_APP_STRINGS: Readonly<Record<Exclude<GuideLanguage, 'en'>, AppStrings>> = {
+  kn: {
+    navHome: 'ಮುಖಪುಟ',
+    navPlants: 'ನನ್ನ ಗಿಡಗಳು',
+    navScan: 'ಸ್ಕ್ಯಾನ್',
+    navHistory: 'ಇತಿಹಾಸ',
+    navMore: 'ಇನ್ನಷ್ಟು',
+    quickScanTop: 'ತ್ವರಿತ ಸ್ಕ್ಯಾನ್',
+    heroEyebrow: 'ನಿಮ್ಮ ಬೆಳೆ ದಿನಚರಿ',
+    heroHeadline: 'ನಿಮ್ಮ ಗಿಡಗಳಿಗೆ ಇನ್ನಷ್ಟು ಹತ್ತಿರ.',
+    heroSub: 'ಪ್ರತಿ ಗಿಡದ ಆರೋಗ್ಯ ದಾಖಲೆ ಒಂದೇ ಕಡೆ.',
+    scanPlantBtn: 'ಗಿಡ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ',
+    scanTitle: 'ಎಲೆ ಅಥವಾ ಹಣ್ಣು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ',
+    scanSubtitle: 'ಫೋಟೋ ತೆಗೆಯಿರಿ ಅಥವಾ ಗ್ಯಾಲರಿಯಿಂದ ಆರಿಸಿ — ರೋಗ ಮತ್ತು ಚಿಕಿತ್ಸೆ ತಕ್ಷಣ ತಿಳಿಯಿರಿ.',
+    takePhoto: 'ಫೋಟೋ ತೆಗೆಯಿರಿ',
+    retakePhoto: 'ಮತ್ತೆ ಫೋಟೋ ತೆಗೆಯಿರಿ',
+    chooseGallery: 'ಗ್ಯಾಲರಿಯಿಂದ ಆರಿಸಿ',
+    quickDiagnoseBtn: 'ತ್ವರಿತ ಸ್ಕ್ಯಾನ್ ಮತ್ತು ತಪಾಸಣೆ (1 ಹಂತ)',
+    resultTitle: 'ವರದಿ ಉಳಿಸಲಾಗಿದೆ',
+    resultSubtitle: 'ಫೋಟೋ, ರೋಗ ವಿವರ ಮತ್ತು ಚಿಕಿತ್ಸಾ ವೀಡಿಯೊ ಸಿದ್ಧವಾಗಿದೆ.',
+    healthDashboardBtn: 'ಆರೋಗ್ಯ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್',
+    viewHistoryBtn: 'ಹಳೆಯ ದಾಖಲೆ ನೋಡಿ',
+    scanAnotherBtn: 'ಇನ್ನೊಂದು ಎಲೆ/ಹಣ್ಣು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ',
+    wrongCropLabel: 'ತಪ್ಪು ಬೆಳೆ ಗುರುತಿಸಲಾಗಿದೆಯೇ? ಸರಿಯಾದ ಬೆಳೆ ಆಯ್ಕೆಮಾಡಿ:',
+    symptomCheckLabel: 'ಎಲೆ/ಹಣ್ಣಿನ ಮೇಲೆ ಇದನ್ನು ಪರಿಶೀಲಿಸಿ',
+    timingLabel: 'ಆರೈಕೆಗೆ ಸೂಕ್ತ ಸಮಯ ಮತ್ತು ಹವಾಮಾನ ಸಲಹೆ',
+    startOnScanTitle: 'ನೇರವಾಗಿ ಸ್ಕ್ಯಾನರ್ ತೆರೆಯಿರಿ',
+    startOnScanDesc: 'ಆಪ್ ತೆರೆದಾಗ ಮುಖಪುಟದ ಬದಲು ನೇರವಾಗಿ ಸ್ಕ್ಯಾನರ್ ತೆರೆಯುತ್ತದೆ.',
+  },
+  hi: {
+    navHome: 'होम',
+    navPlants: 'मेरे पौधे',
+    navScan: 'स्कैन',
+    navHistory: 'इतिहास',
+    navMore: 'अधिक',
+    quickScanTop: 'क्विक स्कैन',
+    heroEyebrow: 'आपकी फसल डायरी',
+    heroHeadline: 'अपने पौधों की सेहत के करीब।',
+    heroSub: 'हर पौधे की जांच और देखभाल एक साथ।',
+    scanPlantBtn: 'पौधा स्कैन करें',
+    scanTitle: 'पत्ती या फल स्कैन करें',
+    scanSubtitle: 'फोटो खींचें या गैलरी से चुनें — रोग और आसान इलाज तुरंत देखें।',
+    takePhoto: 'फोटो खींचें',
+    retakePhoto: 'दोबारा फोटो लें',
+    chooseGallery: 'गैलरी से चुनें',
+    quickDiagnoseBtn: 'तुरंत स्कैन व जांच करें (1 चरण)',
+    resultTitle: 'जांच सुरक्षित हो गई',
+    resultSubtitle: 'आपकी फोटो, जांच रिपोर्ट और उपचार वीडियो तैयार है।',
+    healthDashboardBtn: 'स्वास्थ्य डैशबोर्ड',
+    viewHistoryBtn: 'पौधे का इतिहास देखें',
+    scanAnotherBtn: 'दूसरी पत्ती या फल स्कैन करें',
+    wrongCropLabel: 'गलत फसल चुनी गई? सही फसल पर दोबारा जांचें:',
+    symptomCheckLabel: 'पत्ती / फल पर ये लक्षण मिलाएँ',
+    timingLabel: 'देखभाल का सही समय और मौसम सलाह',
+    startOnScanTitle: 'सीधे स्कैनर से शुरू करें',
+    startOnScanDesc: 'ऐप खुलते ही होम की बजाय सीधे कैमरा और गैलरी स्कैनर खुलेगा।',
+  },
+  mr: {
+    navHome: 'मुख्यपृष्ठ',
+    navPlants: 'माझी झाडे',
+    navScan: 'स्कॅन',
+    navHistory: 'इतिहास',
+    navMore: 'अधिक',
+    quickScanTop: 'जलद स्कॅन',
+    heroEyebrow: 'तुमची पीक नोंदवही',
+    heroHeadline: 'तुमच्या पिकांच्या आरोग्याची काळजी.',
+    heroSub: 'प्रत्येक झाडाची नोंद एकाच ठिकाणी.',
+    scanPlantBtn: 'पीक स्कॅन करा',
+    scanTitle: 'पान किंवा फळ स्कॅन करा',
+    scanSubtitle: 'फोटो काढा किंवा गॅलरीतून निवडा — रोग व सोपा उपाय लगेच पहा.',
+    takePhoto: 'फोटो काढा',
+    retakePhoto: 'पुन्हा फोटो घ्या',
+    chooseGallery: 'गॅलरीतून निवडा',
+    quickDiagnoseBtn: 'झटपट स्कॅन व तपासणी (1 पाऊल)',
+    resultTitle: 'नोंद जतन झाली',
+    resultSubtitle: 'तुमचा फोटो, तपासणी व उपचाराचा व्हिडिओ तयार आहे.',
+    healthDashboardBtn: 'आरोग्य डॅशबोर्ड',
+    viewHistoryBtn: 'झाडाचा इतिहास पहा',
+    scanAnotherBtn: 'दुसरे पान किंवा फळ स्कॅन करा',
+    wrongCropLabel: 'चुकीचे पीक ओळखले का? पुन्हा तपासा:',
+    symptomCheckLabel: 'पानावर / फळावर हे तपासा',
+    timingLabel: 'काळजीची योग्य वेळ व हवामान सूचना',
+    startOnScanTitle: 'थेट स्कॅनर उघडा',
+    startOnScanDesc: 'ॲप उघडल्यावर थेट कॅमेरा व गॅलरी स्कॅनर उघडेल.',
+  },
+  ta: {
+    navHome: 'முகப்பு',
+    navPlants: 'என் செடிகள்',
+    navScan: 'ஸ்கேன்',
+    navHistory: 'வரலாறு',
+    navMore: 'மேலும்',
+    quickScanTop: 'விரைவு ஸ்கேன்',
+    heroEyebrow: 'உங்கள் பயிர் குறிப்பேடு',
+    heroHeadline: 'உங்கள் செடிகளுக்கு இன்னும் நெருக்கமாக.',
+    heroSub: 'ஒவ்வொரு செடியின் ஆரோக்கியப் பதிவு.',
+    scanPlantBtn: 'செடியை ஸ்கேன் செய்',
+    scanTitle: 'இலை அல்லது பழத்தை ஸ்கேன் செய்',
+    scanSubtitle: 'புகைப்படம் எடுக்கவும் அல்லது கேலரியில் தேர்வு செய்யவும்.',
+    takePhoto: 'படம் எடு',
+    retakePhoto: 'மீண்டும் படம் எடு',
+    chooseGallery: 'கேலரியில் தேர்வு செய்',
+    quickDiagnoseBtn: 'விரைவு ஸ்கேன் & ஆய்வு (1 படி)',
+    resultTitle: 'பதிவு சேமிக்கப்பட்டது',
+    resultSubtitle: 'படம், நோய் விவரம் மற்றும் சிகிச்சை வீடியோ தயார்.',
+    healthDashboardBtn: 'ஆரோக்கிய டாஷ்போர்டு',
+    viewHistoryBtn: 'வரலாற்றைப் பார்',
+    scanAnotherBtn: 'மற்றொரு இலை/பழம் ஸ்கேன் செய்',
+    wrongCropLabel: 'தவறான பயிர் காட்டப்பட்டதா? மீண்டும் ஆய்வு செய்:',
+    symptomCheckLabel: 'இலை / பழத்தில் கவனிக்க வேண்டியவை',
+    timingLabel: 'பராமரிப்பு நேரம் & வானிலை குறிப்பு',
+    startOnScanTitle: 'நேரடியாக ஸ்கேனரில் திறக்கவும்',
+    startOnScanDesc: 'செயலி திறந்ததும் நேரடியாக ஸ்கேன் திரைக்குச் செல்லும்.',
+  },
+  te: {
+    navHome: 'హోమ్',
+    navPlants: 'నా మొక్కలు',
+    navScan: 'స్కాన్',
+    navHistory: 'చరిత్ర',
+    navMore: 'మరిన్ని',
+    quickScanTop: 'త్వరిత స్కాన్',
+    heroEyebrow: 'మీ పంట డైరీ',
+    heroHeadline: 'మీ మొక్కల ఆరోగ్యానికి దగ్గరగా.',
+    heroSub: 'ప్రతి మొక్క పరిశీలన ఒకే చోట.',
+    scanPlantBtn: 'మొక్క స్కాన్ చేయండి',
+    scanTitle: 'ఆకు లేదా పండు స్కాన్ చేయండి',
+    scanSubtitle: 'ఫోటో తీయండి లేదా గ్యాలరీ నుండి ఎంచుకోండి.',
+    takePhoto: 'ఫోటో తీయండి',
+    retakePhoto: 'మళ్లీ ఫోటో తీయండి',
+    chooseGallery: 'గ్యాలరీ నుండి ఎంచుకోండి',
+    quickDiagnoseBtn: 'త్వరిత స్కాన్ & పరీక్ష (1 దశ)',
+    resultTitle: 'రికార్డు సేవ్ అయింది',
+    resultSubtitle: 'ఫోటో, వ్యాధి వివరాలు మరియు చికిత్స వీడియో సిద్ధంగా ఉంది.',
+    healthDashboardBtn: 'ఆరోగ్య డాష్‌బోర్డ్',
+    viewHistoryBtn: 'మొక్క చరిత్ర చూడండి',
+    scanAnotherBtn: 'మరొక ఆకు లేదా పండు స్కాన్ చేయండి',
+    wrongCropLabel: 'తప్పు పంట గుర్తించబడిందా? మళ్లీ స్కాన్ చేయండి:',
+    symptomCheckLabel: 'ఆకు / పండుపై ఇవి గమనించండి',
+    timingLabel: 'సంరక్షణ సమయం & వాతావరణ సూచన',
+    startOnScanTitle: 'నేరుగా స్కానర్ తెరవండి',
+    startOnScanDesc: 'యాప్ తెరిచిన వెంటనే స్కానర్ పేజీ ఓపెన్ అవుతుంది.',
+  },
+  ml: {
+    navHome: 'ഹോം',
+    navPlants: 'എന്റെ ചെടികൾ',
+    navScan: 'സ്കാൻ',
+    navHistory: 'ചരിത്രം',
+    navMore: 'കൂടുതൽ',
+    quickScanTop: 'വേഗത്തിലുള്ള സ്കാൻ',
+    heroEyebrow: 'നിങ്ങളുടെ കൃഷി ഡയറി',
+    heroHeadline: 'ചെടികളുടെ ആരോഗ്യത്തിന് കൂടുതൽ അരികിൽ.',
+    heroSub: 'ഓരോ ചെടിയുടെയും വിവരങ്ങൾ ഒരിടത്ത്.',
+    scanPlantBtn: 'ചെടി സ്കാൻ ചെയ്യുക',
+    scanTitle: 'ഇലയോ പഴമോ സ്കാൻ ചെയ്യുക',
+    scanSubtitle: 'ഫോട്ടോ എടുക്കുക അല്ലെങ്കിൽ ഗാലറിയിൽ നിന്ന് തിരഞ്ഞെടുക്കുക.',
+    takePhoto: 'ഫോട്ടോ എടുക്കുക',
+    retakePhoto: 'വീണ്ടും എടുക്കുക',
+    chooseGallery: 'ഗാലറിയിൽ നിന്ന് തിരഞ്ഞെടുക്കുക',
+    quickDiagnoseBtn: 'വേഗത്തിൽ സ്കാൻ & പരിശോധന (1 ഘട്ടം)',
+    resultTitle: 'വിവരം സേവ് ചെയ്തു',
+    resultSubtitle: 'ഫോട്ടോ, രോഗവിവരണം, ചികിത്സാ വീഡിയോ എന്നിവ തയ്യാറാണ്.',
+    healthDashboardBtn: 'ആരോഗ്യ ഡാഷ്‌ബോർഡ്',
+    viewHistoryBtn: 'ചരിത്രം കാണുക',
+    scanAnotherBtn: 'മറ്റൊരു ഇലയോ പഴമോ സ്കാൻ ചെയ്യുക',
+    wrongCropLabel: 'തെറ്റായ വിളയാണോ കണ്ടത്? വീണ്ടും പരിശോധിക്കുക:',
+    symptomCheckLabel: 'ഇലയിൽ / പഴത്തിൽ ശ്രദ്ധിക്കേണ്ടവ',
+    timingLabel: 'പരിചരണ സമയവും കാലാവസ്ഥാ സൂചനയും',
+    startOnScanTitle: 'നേരിട്ട് സ്കാനർ തുറക്കുക',
+    startOnScanDesc: 'ആപ്പ് തുറക്കുമ്പോൾ നേരിട്ട് ക്യാമറ/ഗാലറി സ്കാനറിലേക്ക് പോകും.',
+  },
+  es: {
+    navHome: 'Inicio',
+    navPlants: 'Mis Plantas',
+    navScan: 'Escanear',
+    navHistory: 'Historial',
+    navMore: 'Más',
+    quickScanTop: 'Escaneo Rápido',
+    heroEyebrow: 'Tu diario agrícola',
+    heroHeadline: 'Más cerca de tus cultivos.',
+    heroSub: 'Tus plantas, una observación a la vez.',
+    scanPlantBtn: 'Escanear Planta',
+    scanTitle: 'Escanear hoja o fruto',
+    scanSubtitle: 'Toma una foto o elige de tu galería para detectar síntomas y ver cuidados.',
+    takePhoto: 'Tomar Foto',
+    retakePhoto: 'Repetir Foto',
+    chooseGallery: 'Elegir de Galería',
+    quickDiagnoseBtn: 'Escaneo y Diagnóstico Rápido (1 Paso)',
+    resultTitle: 'Observación guardada',
+    resultSubtitle: 'Tu foto, resumen y video de manejo están listos.',
+    healthDashboardBtn: 'Panel de salud',
+    viewHistoryBtn: 'Ver historial',
+    scanAnotherBtn: 'Escanear otra hoja o fruto',
+    wrongCropLabel: '¿Cultivo incorrecto? Re-analizar como:',
+    symptomCheckLabel: 'Señales visuales para confirmar',
+    timingLabel: 'Mejor horario y clima de manejo',
+    startOnScanTitle: 'Abrir directo en Escáner',
+    startOnScanDesc: 'Ir directo a la cámara/galería al abrir la aplicación.',
+  },
+};
+
+export function getAppStrings(lang: GuideLanguage): AppStrings {
+  return lang === 'en' ? EN_STRINGS : LOCAL_APP_STRINGS[lang];
+}
+
+export function symptomCheckAndTiming(
+  disease: string | null,
+  lang: GuideLanguage,
+): { symptoms: string; timing: string } | null {
+  if (!disease) return null;
+  const key = disease.toLowerCase();
+  const isHealthy = key === 'healthy' || key.endsWith('___healthy') || key.startsWith('fresh_');
+  const isRot = key.startsWith('rotten_');
+  const isViralOrPest =
+    key.includes('virus') || key.includes('spider_mite') || key.includes('haunglongbing') || key.includes('bacterial');
+
+  if (lang === 'kn') {
+    if (isHealthy) return { symptoms: 'ಎಲೆಗಳು ಏಕರೂಪದ ಹಸಿರು ಬಣ್ಣದಲ್ಲಿವೆ ಮತ್ತು ಕೊಳೆತ ಕಲೆಗಳಿಲ್ಲ.', timing: 'ಬೆಳಗ್ಗೆ ಬೇರಿಗೆ ನೀರು ಹಾಕಿ; ಸಂಜೆ ಎಲೆಗಳ ಮೇಲೆ ನೀರು ಉಳಿಯದಂತೆ ನೋಡಿ.' };
+    if (isRot) return { symptoms: 'ಹಣ್ಣಿನ ಚರ್ಮದ ಮೇಲೆ ಮೃದು ಕೊಳೆತ ಭಾಗ ಅಥವಾ ಕಪ್ಪು/ಕಂದು ಬಣ್ಣದ ಬೂಸ್ಟ್ ಗಮನಿಸಿ.', timing: 'ಒಣ ಹವಾಮಾನದಲ್ಲಿ ತಕ್ಷಣ ಕೊಳೆತ ಹಣ್ಣನ್ನು ಬೇರ್ಪಡಿಸಿ ಮತ್ತು ಬುಟ್ಟಿ ಸ್ವಚ್ಛಗೊಳಿಸಿ.' };
+    if (isViralOrPest) return { symptoms: 'ಎಲೆಗಳು ಮುದುರಿರುವುದು, ಹಳದಿ ಮಚ್ಚೆ ಅಥವಾ ಎಲೆಗಳ ಕೆಳಗೆ ಸಣ್ಣ ಹುಳು/ಜಾಲ ಗಮನಿಸಿ.', timing: 'ಬೆಳಗ್ಗೆ ತಂಪಾದ ಸಮಯದಲ್ಲಿ ಎಲೆಗಳ ಕೆಳಭಾಗವನ್ನು ಪರಿಶೀಲಿಸಿ.' };
+    return { symptoms: 'ವೃತ್ತಾಕಾರದ ಕಂದು/ಕಪ್ಪು ಕಲೆಗಳು, ಹಳದಿ ಅಂಚು ಅಥವಾ ಬಿಳಿ ಪುಡಿ ಲೇಪನ ಇದೆಯೇ ನೋಡಿ.', timing: 'ಬಿಸಿಲು ಬಂದು ಇಬ್ಬನಿ ಒಣಗಿದ ನಂತರ ಬೆಳಗ್ಗೆ 8–11 ಗಂಟೆಯೊಳಗೆ ಕತ್ತರಿಸಿ; ಮಳೆ ನಂತರ ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ.' };
+  }
+  if (lang === 'hi') {
+    if (isHealthy) return { symptoms: 'पत्तियाँ या फल साफ दिखते हैं, गहरे धब्बे या सड़न नहीं दिख रही।', timing: 'सुबह जड़ों के पास पानी दें ताकि शाम तक पत्तियाँ सूखी रहें।' };
+    if (isRot) return { symptoms: 'फल की सतह पर नरम धँसा हिस्सा या भूरे/सफेद फफूंद के दाग देखें।', timing: 'धूप या सूखे मौसम में तुरंत खराब फल अलग करें।' };
+    if (isViralOrPest) return { symptoms: 'पत्तियों का मुड़ना, पीले छींटे या पत्तियों के नीचे बारीक कीट/जाले देखें।', timing: 'सुबह ठंडे समय में पत्तियों के नीचे कीट जांच करें।' };
+    return { symptoms: 'गोल भूरे/काले धब्बे, पीला घेरा या सफेद पाउडर जैसी परत की पुष्टि करें।', timing: 'सुबह ओस सूखने के बाद ही छँटाई करें; बारिश और नमी में संक्रमण तेज़ फैलता है।' };
+  }
+  if (isHealthy) {
+    return {
+      symptoms: 'Uniform leaf/fruit color without dark spreading rings, white mildew powder, or soft mushy rot.',
+      timing: 'Water early in the morning at the soil base so foliage stays dry before nightfall.',
+    };
+  }
+  if (isRot) {
+    return {
+      symptoms: 'Confirm soft sunken patches, darkened skin, oozing, or fuzzy mold on the fruit surface.',
+      timing: 'Sort and remove affected fruit immediately during dry weather before packing healthy harvest.',
+    };
+  }
+  if (isViralOrPest) {
+    return {
+      symptoms: 'Look for leaf curling, yellow mosaic mottling, fine webbing, or tiny insects under leaves.',
+      timing: 'Inspect leaf undersides in cool morning hours; avoid pruning when plants are wet.',
+    };
+  }
+  return {
+    symptoms: 'Confirm dark/olive spots, concentric rings, yellow halos, or white powdery patches on older/shaded leaves.',
+    timing: 'Prune and inspect in the morning once dew dries. Fungal spots spread fastest after rain and high humidity.',
+  };
+}
+
+let memLang: GuideLanguage = 'en';
+let memStartOnScan = false;
+
+export function readStoredLanguage(): GuideLanguage {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const val = localStorage.getItem('agrisense:lang') as GuideLanguage | null;
+      if (val && GUIDE_LANGUAGES.some(item => item.code === val)) return val;
+    }
+  } catch {
+    // Ignore storage restriction errors.
+  }
+  return memLang;
+}
+
+export function writeStoredLanguage(lang: GuideLanguage): void {
+  memLang = lang;
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem('agrisense:lang', lang);
+  } catch {
+    // Ignore storage restriction errors.
+  }
+}
+
+export function readStartOnScan(): boolean {
+  try {
+    if (typeof localStorage !== 'undefined') return localStorage.getItem('agrisense:start_on_scan') === '1';
+  } catch {
+    // Ignore storage restriction errors.
+  }
+  return memStartOnScan;
+}
+
+export function writeStartOnScan(enabled: boolean): void {
+  memStartOnScan = enabled;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      if (enabled) localStorage.setItem('agrisense:start_on_scan', '1');
+      else localStorage.removeItem('agrisense:start_on_scan');
+    }
+  } catch {
+    // Ignore storage restriction errors.
   }
 }

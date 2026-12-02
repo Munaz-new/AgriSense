@@ -175,6 +175,9 @@ test('ObservationCard formats Apple disease names cleanly and shows plain-Englis
   assert.ok(html.includes('Watch university extension video tutorials on YouTube'));
   assert.ok(html.includes('AI Spot Highlight'));
   assert.ok(html.includes('Action checklist'));
+  assert.ok(html.includes('What to check on your leaf / fruit'));
+  assert.ok(html.includes('Best care timing'));
+  assert.ok(html.includes('ಕನ್ನಡ'));
   assert.ok(html.includes('हिन्दी'));
 });
 

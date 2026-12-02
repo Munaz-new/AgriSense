@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TOMATO_GUIDANCE, MULTI_CROP_GUIDANCE, FRUIT_GUIDANCE, GUIDE_LANGUAGES, localizedTreatmentContent, readChecklist, toggleChecklistIndex, treatmentGuidance, treatmentVideoPath, treatmentVideoSearchUrl, GUIDANCE_LIMITATIONS } from '../src/treatmentGuidance.ts';
+import { TOMATO_GUIDANCE, MULTI_CROP_GUIDANCE, FRUIT_GUIDANCE, GUIDE_LANGUAGES, getAppStrings, localizedTreatmentContent, readChecklist, readStartOnScan, readStoredLanguage, speakGuidanceText, symptomCheckAndTiming, toggleChecklistIndex, treatmentGuidance, treatmentVideoPath, treatmentVideoSearchUrl, writeStartOnScan, writeStoredLanguage, GUIDANCE_LIMITATIONS } from '../src/treatmentGuidance.ts';
 
 const modelClasses = JSON.parse(readFileSync(new URL('../../model/configs/tomato.json', import.meta.url))).class_names;
 const real = disease => ({ disease, is_mock: false, analysis_status: 'completed' });
@@ -63,7 +63,10 @@ test('fruit guidance provides plain-English advice for fresh and rotten fruits',
 
 test('localized treatment guidance translates farmer steps cleanly and toggles checklist items', () => {
   const appleGuidance = treatmentGuidance(real('Apple___Apple_scab'));
-  assert.ok(GUIDE_LANGUAGES.some(l => l.code === 'hi') && GUIDE_LANGUAGES.some(l => l.code === 'es'));
+  assert.ok(GUIDE_LANGUAGES.some(l => l.code === 'hi') && GUIDE_LANGUAGES.some(l => l.code === 'kn') && GUIDE_LANGUAGES.some(l => l.code === 'ml') && GUIDE_LANGUAGES.some(l => l.code === 'es'));
+  const kn = localizedTreatmentContent('Apple___Apple_scab', appleGuidance, 'kn');
+  assert.match(kn.heading, /ಚಿಕಿತ್ಸೆ/);
+  assert.ok(kn.steps.length >= 3);
   const hi = localizedTreatmentContent('Apple___Apple_scab', appleGuidance, 'hi');
   assert.match(hi.heading, /उपचार/);
   assert.ok(hi.steps.length >= 3);
@@ -74,4 +77,15 @@ test('localized treatment guidance translates farmer steps cleanly and toggles c
   assert.deepEqual(toggleChecklistIndex('chk-test-1', 1), [1]);
   assert.deepEqual(toggleChecklistIndex('chk-test-1', 0), [0, 1]);
   assert.deepEqual(toggleChecklistIndex('chk-test-1', 1), [0]);
+
+  assert.equal(getAppStrings('en').scanPlantBtn, 'Scan Plant');
+  assert.match(getAppStrings('kn').scanPlantBtn, /ಸ್ಕ್ಯಾನ್/);
+  writeStoredLanguage('kn');
+  assert.equal(readStoredLanguage(), 'kn');
+  writeStoredLanguage('en');
+  writeStartOnScan(true);
+  assert.equal(readStartOnScan(), true);
+  writeStartOnScan(false);
+  const check = symptomCheckAndTiming('Apple___Apple_scab', 'en');
+  assert.ok(check && check.symptoms.includes('spots') && check.timing.includes('morning'));
 });

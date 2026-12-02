@@ -2,6 +2,7 @@ import React from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { API_URL, Observation, Plant } from '../api';
 import { TreatmentGuidance } from './TreatmentGuidance';
+import type { GuideLanguage } from '../treatmentGuidance';
 import { recordLabels } from '../recordState';
 import { colors, s } from '../theme';
 import { Badge, date } from './UI';
@@ -13,12 +14,16 @@ export function ObservationCard({
   compact = false,
   onDelete,
   deleteDisabled = false,
+  language,
+  onChangeLanguage,
 }: {
   observation: Observation;
   plant?: Plant | null;
   compact?: boolean;
   onDelete?: () => void;
   deleteDisabled?: boolean;
+  language?: GuideLanguage;
+  onChangeLanguage?: (next: GuideLanguage) => void;
 }) {
   const labels = recordLabels(o);
   const [showOverlay, setShowOverlay] = React.useState(false);
@@ -85,8 +90,8 @@ export function ObservationCard({
       </View>
 
       {!compact && (
-        <View style={{ gap: 8 }}>
-          <View style={{ borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: colors.line || '#DCE3DA' }}>
+        <View style={{ gap: 10 }}>
+          <View style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: '#EDF3EE' }}>
             <Image
               accessibilityLabel={showOverlay && overlaySupported ? 'AI spot highlight overlay photo' : 'Recorded plant photo'}
               source={{ uri: displayedPhotoUri }}
@@ -101,21 +106,30 @@ export function ObservationCard({
           </View>
           {overlaySupported && (
             <View style={{ gap: 6 }}>
-              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }} accessibilityRole="radiogroup" accessibilityLabel="Photo view mode">
+              <View
+                style={{
+                  flexDirection: 'row',
+                  gap: 4,
+                  alignSelf: 'flex-start',
+                  backgroundColor: '#EEF2EE',
+                  padding: 4,
+                  borderRadius: 12,
+                }}
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Photo view mode"
+              >
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ selected: !showOverlay }}
                   onPress={() => setShowOverlay(false)}
                   style={{
-                    paddingHorizontal: 12,
+                    paddingHorizontal: 13,
                     paddingVertical: 6,
-                    borderRadius: 9999,
-                    backgroundColor: !showOverlay ? colors.green : '#F5F7F4',
-                    borderWidth: 1,
-                    borderColor: !showOverlay ? colors.green : '#D6DFD5',
+                    borderRadius: 9,
+                    backgroundColor: !showOverlay ? '#FFFFFF' : 'transparent',
                   }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: !showOverlay ? '#FFFFFF' : colors.green }}>
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: !showOverlay ? colors.ink : colors.muted }}>
                     Original Photo
                   </Text>
                 </Pressable>
@@ -124,15 +138,13 @@ export function ObservationCard({
                   accessibilityState={{ selected: showOverlay }}
                   onPress={() => setShowOverlay(true)}
                   style={{
-                    paddingHorizontal: 12,
+                    paddingHorizontal: 13,
                     paddingVertical: 6,
-                    borderRadius: 9999,
-                    backgroundColor: showOverlay ? colors.green : '#F5F7F4',
-                    borderWidth: 1,
-                    borderColor: showOverlay ? colors.green : '#D6DFD5',
+                    borderRadius: 9,
+                    backgroundColor: showOverlay ? colors.green : 'transparent',
                   }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: showOverlay ? '#FFFFFF' : colors.green }}>
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: showOverlay ? '#FFFFFF' : colors.green }}>
                     AI Spot Highlight
                   </Text>
                 </Pressable>
@@ -153,39 +165,28 @@ export function ObservationCard({
 
       {!compact && (
         <>
-          <View
-            style={{
-              backgroundColor: isHealthy ? '#F1F8F3' : o.analysis_status === 'completed' ? '#FDF9F2' : '#F5F7F4',
-              borderRadius: 18,
-              padding: 16,
-              gap: 12,
-              borderWidth: 1,
-              borderColor: isHealthy ? '#CBE0D2' : o.analysis_status === 'completed' ? '#F3DEC0' : '#DCE3DA',
-            }}
-          >
+          <View style={{ gap: 14 }}>
             <View style={{ gap: 4 }}>
               <Text style={s.eyebrow}>Detected condition</Text>
-              <Text style={[s.heading, { fontSize: 21, lineHeight: 27 }]}>{labels.disease}</Text>
+              <Text style={[s.heading, { fontSize: 23, lineHeight: 29 }]}>{labels.disease}</Text>
             </View>
 
-            <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+            <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
               <View
                 style={{
                   flex: 1,
-                  minWidth: 140,
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: 14,
-                  padding: 12,
-                  gap: 6,
-                  borderWidth: 1,
-                  borderColor: colors.line || '#DCE3DA',
+                  minWidth: 150,
+                  backgroundColor: '#F5F8F5',
+                  borderRadius: 16,
+                  padding: 14,
+                  gap: 8,
                 }}
               >
                 <Text style={s.eyebrow}>Match confidence</Text>
-                <Text style={s.body}>{labels.confidence}</Text>
+                <Text style={[s.body, { fontWeight: '600' }]}>{labels.confidence}</Text>
                 {hasConfidence && (
-                  <View style={{ height: 6, backgroundColor: '#E4EAE3', borderRadius: 3, overflow: 'hidden' }}>
-                    <View style={{ height: '100%', width: `${confPct}%`, backgroundColor: colors.green, borderRadius: 3 }} />
+                  <View style={{ height: 7, backgroundColor: '#E1E8E2', borderRadius: 4, overflow: 'hidden' }}>
+                    <View style={{ height: '100%', width: `${confPct}%`, backgroundColor: colors.green, borderRadius: 4 }} />
                   </View>
                 )}
               </View>
@@ -193,25 +194,23 @@ export function ObservationCard({
               <View
                 style={{
                   flex: 1,
-                  minWidth: 140,
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: 14,
-                  padding: 12,
-                  gap: 6,
-                  borderWidth: 1,
-                  borderColor: colors.line || '#DCE3DA',
+                  minWidth: 150,
+                  backgroundColor: '#F5F8F5',
+                  borderRadius: 16,
+                  padding: 14,
+                  gap: 8,
                 }}
               >
                 <Text style={s.eyebrow}>Leaf lesion severity</Text>
-                <Text style={[s.body, hasSeverity && { color: sevColor, fontWeight: '600' }]}>{labels.severity}</Text>
+                <Text style={[s.body, { fontWeight: '600' }, hasSeverity && { color: sevColor }]}>{labels.severity}</Text>
                 {hasSeverity && (
-                  <View style={{ height: 6, backgroundColor: '#E4EAE3', borderRadius: 3, overflow: 'hidden' }}>
+                  <View style={{ height: 7, backgroundColor: '#E1E8E2', borderRadius: 4, overflow: 'hidden' }}>
                     <View
                       style={{
                         height: '100%',
                         width: `${Math.max(sevPct, 3)}%`,
                         backgroundColor: sevColor,
-                        borderRadius: 3,
+                        borderRadius: 4,
                       }}
                     />
                   </View>
@@ -226,7 +225,7 @@ export function ObservationCard({
               : labels.notice}
           </Text>
 
-          <TreatmentGuidance observation={o} />
+          <TreatmentGuidance observation={o} language={language} onChangeLanguage={onChangeLanguage} />
 
           <View style={s.divider} />
 
@@ -234,10 +233,8 @@ export function ObservationCard({
             style={{
               backgroundColor: '#F6F8F5',
               borderRadius: 16,
-              padding: 14,
+              padding: 16,
               gap: 8,
-              borderWidth: 1,
-              borderColor: colors.line || '#DCE3DA',
             }}
           >
             <Text style={s.eyebrow}>Observation details</Text>

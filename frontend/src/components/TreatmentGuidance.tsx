@@ -4,10 +4,12 @@ import { API_URL, type Observation } from '../api';
 import {
   GUIDE_LANGUAGES,
   GUIDANCE_LIMITATIONS,
+  getAppStrings,
   localizedTreatmentContent,
   readChecklist,
   speakGuidanceText,
   stopGuidanceSpeech,
+  symptomCheckAndTiming,
   toggleChecklistIndex,
   treatmentGuidance,
   treatmentVideoPath,
@@ -16,16 +18,31 @@ import {
 } from '../treatmentGuidance';
 import { colors, s } from '../theme';
 
-export function TreatmentGuidance({ observation }: { observation: Observation }) {
+export function TreatmentGuidance({
+  observation,
+  language,
+  onChangeLanguage,
+}: {
+  observation: Observation;
+  language?: GuideLanguage;
+  onChangeLanguage?: (next: GuideLanguage) => void;
+}) {
   const guidance = treatmentGuidance(observation);
   const [linkError, setLinkError] = React.useState('');
-  const [lang, setLang] = React.useState<GuideLanguage>('en');
+  const [voiceError, setVoiceError] = React.useState('');
+  const [localLang, setLocalLang] = React.useState<GuideLanguage>(language || 'en');
   const [speaking, setSpeaking] = React.useState(false);
   const [checkedSteps, setCheckedSteps] = React.useState<number[]>(() => readChecklist(observation.id));
+  const lang = language || localLang;
+  const updateLang = (next: GuideLanguage) => {
+    setLocalLang(next);
+    onChangeLanguage?.(next);
+  };
 
   React.useEffect(() => {
     setCheckedSteps(readChecklist(observation.id));
     setSpeaking(false);
+    setVoiceError('');
     return () => {
       stopGuidanceSpeech();
     };
@@ -34,32 +51,39 @@ export function TreatmentGuidance({ observation }: { observation: Observation })
   if (!guidance) return null;
 
   const localized = localizedTreatmentContent(observation.disease, guidance, lang);
+  const strings = getAppStrings(lang);
+  const checks = !guidance.unavailable ? symptomCheckAndTiming(observation.disease, lang) : null;
   const videoPath = !guidance.unavailable ? treatmentVideoPath(observation.disease) : null;
   const videoUrl = videoPath ? `${API_URL}${videoPath}` : null;
   const youtubeSearchUrl = !guidance.unavailable ? treatmentVideoSearchUrl(observation.disease) : null;
-  const canSpeak = Platform.OS === 'web' && typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const canSpeak = Platform.OS !== 'web' || typeof window !== 'undefined';
   const doneCount = checkedSteps.filter(i => i >= 0 && i < localized.steps.length).length;
 
   function handleSpeakToggle() {
+    setVoiceError('');
     if (speaking) {
       stopGuidanceSpeech();
       setSpeaking(false);
       return;
     }
     const text = [localized.summary, ...localized.steps].filter(Boolean).join('. ');
-    const started = speakGuidanceText(text, localized.speechLang, () => setSpeaking(false));
-    setSpeaking(started);
+    void speakGuidanceText(text, localized.speechLang, {
+      onStart: () => setSpeaking(true),
+      onEnd: () => setSpeaking(false),
+      onError: reason => {
+        setSpeaking(false);
+        setVoiceError(reason);
+      },
+    });
   }
 
   return (
     <View
       style={{
-        backgroundColor: '#F2F8F3',
-        borderRadius: 18,
+        backgroundColor: '#F3F7F4',
+        borderRadius: 20,
         padding: 18,
-        gap: 14,
-        borderWidth: 1,
-        borderColor: '#CBE0D2',
+        gap: 16,
       }}
     >
       <View style={s.between}>
@@ -67,8 +91,12 @@ export function TreatmentGuidance({ observation }: { observation: Observation })
       </View>
 
       {!guidance.unavailable && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Guidance language">
+        <View style={{ gap: 10 }}>
+          <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Guidance language"
+          >
             {GUIDE_LANGUAGES.map(item => {
               const active = lang === item.code;
               return (
@@ -79,18 +107,17 @@ export function TreatmentGuidance({ observation }: { observation: Observation })
                   onPress={() => {
                     stopGuidanceSpeech();
                     setSpeaking(false);
-                    setLang(item.code);
+                    setVoiceError('');
+                    updateLang(item.code);
                   }}
                   style={{
-                    paddingHorizontal: 10,
-                    paddingVertical: 5,
-                    borderRadius: 9999,
+                    paddingHorizontal: 11,
+                    paddingVertical: 6,
+                    borderRadius: 10,
                     backgroundColor: active ? colors.green : '#FFFFFF',
-                    borderWidth: 1,
-                    borderColor: active ? colors.green : '#CBE0D2',
                   }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: active ? '#FFFFFF' : colors.green }}>
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: active ? '#FFFFFF' : colors.ink }}>
                     {item.label}
                   </Text>
                 </Pressable>
@@ -99,69 +126,84 @@ export function TreatmentGuidance({ observation }: { observation: Observation })
           </View>
 
           {canSpeak && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={handleSpeakToggle}
-              style={{
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-                borderRadius: 9999,
-                backgroundColor: speaking ? '#9A5B13' : '#FFFFFF',
-                borderWidth: 1,
-                borderColor: speaking ? '#9A5B13' : colors.green,
-              }}
-            >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: speaking ? '#FFFFFF' : colors.green }}>
-                {speaking ? `⏹ ${localized.stopLabel}` : `🔊 ${localized.listenLabel}`}
-              </Text>
-            </Pressable>
+            <View style={{ gap: 6 }}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={handleSpeakToggle}
+                style={({ pressed }) => [
+                  {
+                    alignSelf: 'flex-start',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                    borderRadius: 12,
+                    backgroundColor: speaking ? '#9A5B13' : colors.greenDark || colors.green,
+                    opacity: pressed ? 0.88 : 1,
+                  },
+                ]}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>
+                  {speaking ? `⏹ ${localized.stopLabel}` : `🔊 ${localized.listenLabel}`}
+                </Text>
+              </Pressable>
+              {!!voiceError && <Text style={s.notice}>{voiceError}</Text>}
+            </View>
           )}
         </View>
       )}
 
-      {!!localized.summary && <Text style={s.body}>{localized.summary}</Text>}
+      {!!localized.summary && <Text style={[s.body, { fontWeight: '500' }]}>{localized.summary}</Text>}
+
+      {checks && (
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 13, gap: 4 }}>
+            <Text style={[s.eyebrow, { color: colors.green }]}>{strings.symptomCheckLabel}</Text>
+            <Text style={s.muted}>{checks.symptoms}</Text>
+          </View>
+          <View style={{ flex: 1, minWidth: 200, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 13, gap: 4 }}>
+            <Text style={[s.eyebrow, { color: colors.green }]}>{strings.timingLabel}</Text>
+            <Text style={s.muted}>{checks.timing}</Text>
+          </View>
+        </View>
+      )}
 
       {videoUrl && (
-        <View
-          style={{
-            backgroundColor: '#123D2B',
-            borderRadius: 16,
-            padding: 14,
-            gap: 10,
-          }}
-        >
+        <View style={{ gap: 8 }}>
           <View style={s.between}>
-            <Text style={[s.eyebrow, { color: '#C6DEC9' }]}>Treatment video clip</Text>
-            <View
-              style={{
-                backgroundColor: 'rgba(255,255,255,0.12)',
-                paddingHorizontal: 9,
-                paddingVertical: 3,
-                borderRadius: 9999,
-              }}
-            >
-              <Text style={{ color: '#EAF4EC', fontSize: 10.5, fontWeight: '700' }}>Visual Guide</Text>
-            </View>
+            <Text style={s.eyebrow}>Treatment video clip</Text>
+            <Text style={{ fontSize: 11, fontWeight: '700', color: colors.green }}>Step-by-Step Guide</Text>
           </View>
 
           {Platform.OS === 'web' ? (
-            React.createElement('video', {
-              controls: true,
-              playsInline: true,
-              preload: 'metadata',
-              src: videoUrl,
-              style: {
-                width: '100%',
-                borderRadius: 12,
-                backgroundColor: '#0E2D20',
-                maxHeight: 280,
-                display: 'block',
-              },
-            })
+            <View
+              style={{
+                borderRadius: 16,
+                overflow: 'hidden',
+                backgroundColor: '#0D2419',
+                ...(Platform.OS === 'web'
+                  ? ({ boxShadow: '0 10px 28px rgba(13, 36, 25, 0.14)' } as object)
+                  : {}),
+              }}
+            >
+              {React.createElement('video', {
+                controls: true,
+                playsInline: true,
+                preload: 'metadata',
+                src: videoUrl,
+                style: {
+                  width: '100%',
+                  aspectRatio: '16 / 9',
+                  display: 'block',
+                  backgroundColor: '#0D2419',
+                },
+              })}
+            </View>
           ) : (
             <Text
               accessibilityRole="link"
-              style={[s.body, { color: '#FFFFFF', fontWeight: '700', textDecorationLine: 'underline' }]}
+              style={[s.body, { color: colors.green, fontWeight: '700', textDecorationLine: 'underline' }]}
               onPress={() => {
                 setLinkError('');
                 void Linking.openURL(videoUrl).catch(() => setLinkError(`Could not open video clip: ${videoUrl}`));
@@ -174,7 +216,7 @@ export function TreatmentGuidance({ observation }: { observation: Observation })
           {youtubeSearchUrl && (
             <Text
               accessibilityRole="link"
-              style={[s.muted, { color: '#D7E7DC', textDecorationLine: 'underline', fontWeight: '600' }]}
+              style={[s.muted, { color: colors.green, textDecorationLine: 'underline', fontWeight: '600' }]}
               onPress={() => {
                 setLinkError('');
                 void Linking.openURL(youtubeSearchUrl).catch(() =>
@@ -209,12 +251,10 @@ export function TreatmentGuidance({ observation }: { observation: Observation })
                 style={{
                   flexDirection: 'row',
                   alignItems: 'flex-start',
-                  gap: 10,
-                  backgroundColor: done ? '#EBF5ED' : '#FFFFFF',
+                  gap: 12,
+                  backgroundColor: done ? '#E7F2E9' : '#FFFFFF',
                   borderRadius: 14,
-                  padding: 12,
-                  borderWidth: 1,
-                  borderColor: done ? colors.green : '#D8E7DC',
+                  padding: 13,
                 }}
               >
                 <View
@@ -222,7 +262,7 @@ export function TreatmentGuidance({ observation }: { observation: Observation })
                     width: 24,
                     height: 24,
                     borderRadius: 12,
-                    backgroundColor: done ? colors.green : colors.pale || '#E3EFE7',
+                    backgroundColor: done ? colors.green : colors.pale || '#E4F0E7',
                     alignItems: 'center',
                     justifyContent: 'center',
                     marginTop: 1,

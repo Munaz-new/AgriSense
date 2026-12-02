@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -14,12 +14,24 @@ import { ObservationCard } from './src/components/ObservationCard';
 import { DashboardTable } from './src/components/DashboardTable';
 import { Button, Title } from './src/components/UI';
 import { Icon } from './src/components/Icon';
+import { GUIDE_LANGUAGES, getAppStrings } from './src/treatmentGuidance';
 import { s, colors } from './src/theme';
 
 export default function App() {
   const j = useJournal();
   const scroll = useRef<ScrollView>(null);
   const { width } = useWindowDimensions();
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const strings = getAppStrings(j.language);
+  const activeLangItem = GUIDE_LANGUAGES.find(item => item.code === j.language) || GUIDE_LANGUAGES[0];
+  useEffect(() => {
+    if (typeof document !== 'undefined' && document.head && !document.head.querySelector('meta[name="referrer"]')) {
+      const meta = document.createElement('meta');
+      meta.name = 'referrer';
+      meta.content = 'no-referrer';
+      document.head.appendChild(meta);
+    }
+  }, []);
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [j.screen]);
@@ -38,24 +50,41 @@ export default function App() {
         <View style={s.shell}>
           <View style={s.header}>
             <View style={s.brandMark}>
-              <Icon name="plants" size={22} />
+              <Icon name="plants" size={22} color="#FFFFFF" active />
             </View>
             <View style={{ gap: 1 }}>
               <Text style={s.brand}>AgriSense</Text>
               {width >= 360 && <Text style={[s.eyebrow, { fontSize: 10 }]}>Plant journal</Text>}
             </View>
             <View style={s.flex} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Switch app language"
+              onPress={() => setLangMenuOpen(!langMenuOpen)}
+              style={({ pressed }) => [
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  backgroundColor: langMenuOpen ? colors.pale : '#F3F6F3',
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 9999,
+                  opacity: pressed ? 0.8 : 1,
+                },
+              ]}
+            >
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.ink }}>🌐 {activeLangItem.label}</Text>
+            </Pressable>
             <View
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 6,
-                backgroundColor: online ? colors.pale : '#EEF2EE',
-                paddingHorizontal: 10,
-                paddingVertical: 5,
+                backgroundColor: online ? '#EAF5ED' : '#EEF2EE',
+                paddingHorizontal: 11,
+                paddingVertical: 6,
                 borderRadius: 9999,
-                borderWidth: 1,
-                borderColor: online ? '#CBE0D2' : colors.line,
               }}
             >
               <View
@@ -66,7 +95,7 @@ export default function App() {
                   backgroundColor: online ? '#15803D' : colors.muted,
                 }}
               />
-              <Text style={{ fontSize: 11, fontWeight: '700', color: online ? colors.green : colors.muted }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: online ? colors.green : colors.muted }}>
                 {online ? 'AI Ready' : 'Offline'}
               </Text>
             </View>
@@ -81,18 +110,57 @@ export default function App() {
                     alignItems: 'center',
                     gap: 6,
                     backgroundColor: colors.green,
-                    paddingHorizontal: 13,
+                    paddingHorizontal: 14,
                     paddingVertical: 8,
-                    borderRadius: 9999,
+                    borderRadius: 12,
                     opacity: j.busy || !online ? 0.45 : pressed ? 0.85 : 1,
                   },
                 ]}
               >
-                <Icon name="scan" variant="dashboard" size={14} color="#FFF" />
-                <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '700' }}>Quick Scan</Text>
+                <Icon name="scan" variant="dashboard" size={15} color="#FFF" />
+                <Text style={{ color: '#FFF', fontSize: 12.5, fontWeight: '700' }}>{strings.quickScanTop}</Text>
               </Pressable>
             )}
           </View>
+
+          {langMenuOpen && (
+            <View
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderBottomWidth: 1,
+                borderColor: colors.line,
+                paddingHorizontal: 24,
+                paddingVertical: 10,
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: 8,
+              }}
+            >
+              {GUIDE_LANGUAGES.map(item => {
+                const active = j.language === item.code;
+                return (
+                  <Pressable
+                    key={item.code}
+                    accessibilityRole="button"
+                    onPress={() => {
+                      j.changeLanguage(item.code);
+                      setLangMenuOpen(false);
+                    }}
+                    style={{
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                      borderRadius: 10,
+                      backgroundColor: active ? colors.green : '#F3F6F3',
+                    }}
+                  >
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: active ? '#FFFFFF' : colors.ink }}>
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
 
           <ScrollView
             ref={scroll}
@@ -144,8 +212,38 @@ export default function App() {
 
             {j.screen === 'result' && j.result && (
               <>
-                <Title title="Observation saved" subtitle="Your photo, diagnosis summary, and treatment clip are ready." />
-                <ObservationCard observation={j.result} plant={j.selected} />
+                <Title title={strings.resultTitle} subtitle={strings.resultSubtitle} />
+                <ObservationCard
+                  observation={j.result}
+                  plant={j.selected}
+                  language={j.language}
+                  onChangeLanguage={j.changeLanguage}
+                />
+                {j.hasLastScannedImage() && j.result.analysis_status === 'completed' && (
+                  <View style={[s.card, { backgroundColor: '#FAFBF9', gap: 10 }]}>
+                    <Text style={s.label}>{strings.wrongCropLabel}</Text>
+                    <View style={s.wrap}>
+                      {[
+                        { label: 'Apple (Leaf)', mode: 'leaf' as const, crop: 'apple' },
+                        { label: 'Apple (Fruit)', mode: 'fruit' as const, crop: 'apple' },
+                        { label: 'Tomato (Leaf)', mode: 'leaf' as const, crop: 'tomato' },
+                        { label: 'Grape (Leaf)', mode: 'leaf' as const, crop: 'grape' },
+                        { label: 'Grape (Fruit)', mode: 'fruit' as const, crop: 'grape' },
+                        { label: 'Strawberry (Leaf)', mode: 'leaf' as const, crop: 'strawberry' },
+                        { label: 'Orange (Fruit)', mode: 'fruit' as const, crop: 'orange' },
+                      ].map(opt => (
+                        <Button
+                          key={`${opt.mode}:${opt.crop}`}
+                          title={opt.label}
+                          secondary
+                          compact
+                          disabled={j.busy}
+                          onPress={() => void j.reclassifyResult(opt.mode, opt.crop)}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                )}
                 <DashboardTable
                   plant={j.selected}
                   observations={
@@ -159,14 +257,14 @@ export default function App() {
                 <View style={width >= 480 ? s.row : s.section}>
                   <View style={width >= 480 ? s.flex : undefined}>
                     <Button
-                      title="Health dashboard"
+                      title={strings.healthDashboardBtn}
                       disabled={j.busy}
                       onPress={() => void j.openHistory('dashboard')}
                     />
                   </View>
                   <View style={width >= 480 ? s.flex : undefined}>
                     <Button
-                      title="View plant history"
+                      title={strings.viewHistoryBtn}
                       secondary
                       disabled={j.busy}
                       onPress={() => void j.openHistory('history')}
@@ -174,7 +272,7 @@ export default function App() {
                   </View>
                 </View>
                 <Button
-                  title="Scan another leaf or fruit"
+                  title={strings.scanAnotherBtn}
                   secondary
                   icon="scan"
                   iconVariant="dashboard"
@@ -185,7 +283,7 @@ export default function App() {
             )}
           </ScrollView>
 
-          <BottomNav screen={j.screen} onNavigate={navigate} busy={j.busy} />
+          <BottomNav screen={j.screen} onNavigate={navigate} busy={j.busy} language={j.language} />
         </View>
       </SafeAreaView>
     </SafeAreaProvider>

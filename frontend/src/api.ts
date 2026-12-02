@@ -1,21 +1,79 @@
 import { Platform } from 'react-native';
-import { File } from 'expo-file-system';
+import * as FileSystem from 'expo-file-system';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { nativeMultipartUpload, NativeUploadError } from './nativeMultipartUpload';
 
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000').trim().replace(/\/+$/, '');
+export const DEFAULT_API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000').trim().replace(/\/+$/, '');
+let customApiUrl = '';
+
+function readInitialApiOverride(): string {
+  try {
+    if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
+      return (localStorage.getItem('agrisense:api_url') || '').trim().replace(/\/+$/, '');
+    }
+    const Paths = (FileSystem as unknown as { Paths?: { document?: unknown } }).Paths;
+    if (Platform.OS !== 'web' && Paths?.document && FileSystem.File) {
+      const f = new FileSystem.File(Paths.document as string, 'agrisense-api-url.txt');
+      if (f.exists && typeof (f as unknown as { textSync?: () => string }).textSync === 'function') {
+        return (f as unknown as { textSync: () => string }).textSync().trim().replace(/\/+$/, '');
+      }
+    }
+  } catch {
+    // Ignore storage lookup errors when running in restricted tests.
+  }
+  return '';
+}
+
+customApiUrl = readInitialApiOverride();
+export let API_URL = customApiUrl || DEFAULT_API_URL;
+export function getApiUrl(): string {
+  return customApiUrl || DEFAULT_API_URL;
+}
+export function setCustomApiUrl(nextUrl: string): string {
+  const cleaned = nextUrl.trim().replace(/\/+$/, '');
+  if (cleaned) {
+    let parsed: URL;
+    try { parsed = new URL(cleaned); } catch { throw new Error('Enter a valid http:// or https:// backend URL.'); }
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
+      throw new Error('Server URL must start with http:// or https:// without credentials or query parameters.');
+    }
+  }
+  customApiUrl = cleaned;
+  API_URL = getApiUrl();
+  try {
+    if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
+      if (cleaned) localStorage.setItem('agrisense:api_url', cleaned);
+      else localStorage.removeItem('agrisense:api_url');
+    }
+    const Paths = (FileSystem as unknown as { Paths?: { document?: unknown } }).Paths;
+    if (Platform.OS !== 'web' && Paths?.document && FileSystem.File) {
+      const f = new FileSystem.File(Paths.document as string, 'agrisense-api-url.txt');
+      if (cleaned) {
+        if (typeof (f as unknown as { write?: (v: string) => void }).write === 'function') {
+          (f as unknown as { write: (v: string) => void }).write(cleaned);
+        }
+      } else if (f.exists && typeof (f as unknown as { delete?: () => void }).delete === 'function') {
+        (f as unknown as { delete: () => void }).delete();
+      }
+    }
+  } catch {
+    // Ignore persistence errors; in-memory override remains active.
+  }
+  return API_URL;
+}
 export class ApiError extends Error {
   constructor(public code: string, message: string) { super(message); }
 }
 
 function checkApiUrl() {
+  const target = getApiUrl();
   let url: URL;
-  try { url = new URL(API_URL); } catch { throw new ApiError('api_configuration', 'Invalid EXPO_PUBLIC_API_URL. Use http://YOUR_LAPTOP_LAN_IP:8000 and restart Expo with --clear.'); }
+  try { url = new URL(target); } catch { throw new ApiError('api_configuration', 'Invalid EXPO_PUBLIC_API_URL. Use http://YOUR_LAPTOP_LAN_IP:8000 and restart Expo with --clear.'); }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
     throw new ApiError('api_configuration', 'EXPO_PUBLIC_API_URL must be an HTTP(S) backend URL without credentials, query or fragment. Restart Expo with --clear after changing it.');
   }
   if (Platform.OS !== 'web' && /^(localhost\.?|127\..*|0\.0\.0\.0|\[::1\]|\[::\])$/i.test(url.hostname)) {
-    throw new ApiError('api_configuration', 'Backend configuration error: localhost points to this phone. Set EXPO_PUBLIC_API_URL to http://YOUR_LAPTOP_LAN_IP:8000, restart Expo with --lan --clear, and reload Expo Go.');
+    throw new ApiError('api_configuration', 'Backend configuration error: localhost points to this phone. Open More -> Settings to set your server URL (or set EXPO_PUBLIC_API_URL).');
   }
 }
 export type Plant = { id: string; name: string; created_at: string; crop_name: string | null };
@@ -74,9 +132,10 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const timeout = setTimeout(() => controller.abort(), 30000);
   try {
     diagnostic('started');
+    const targetBase = getApiUrl();
     const response = Platform.OS !== 'web' && options?.body instanceof FormData
-      ? await nativeMultipartUpload(`${API_URL}${path}`, options.body, controller.signal)
-      : await fetch(`${API_URL}${path}`, { ...options, signal: controller.signal });
+      ? await nativeMultipartUpload(`${targetBase}${path}`, options.body, controller.signal)
+      : await fetch(`${targetBase}${path}`, { ...options, signal: controller.signal });
     const reference = response.headers?.get('x-agrisense-request-id') || undefined;
     diagnostic('response', response.status, reference);
     if (Platform.OS === 'web' && 'redirected' in response && response.redirected) {
@@ -108,11 +167,14 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     const saving = options?.method === 'POST' && (path === '/plants' || path === '/quick-scan' || /\/plants\/[^/]+\/(records|observations)$/.test(path));
     const recovery = saving ? ' Refresh history before retrying; the save may have completed. Retry the same submission.' : ' Refresh connection status and retry.';
     if (error instanceof Error && error.name === 'AbortError') throw new ApiError('request_timeout', `Request timed out after 30 seconds (${path}).${recovery}`);
-    if (error instanceof TypeError && Platform.OS === 'web' && API_URL.startsWith('https://')) {
+    if (error instanceof TypeError && Platform.OS === 'web' && getApiUrl().startsWith('https://')) {
       throw new ApiError('backend_unreachable', `Cannot reach the demo API, or sign-in has expired. Reload the page to sign in again. If it still fails, contact the demo operator.${recovery}`);
     }
-    if (error instanceof TypeError) throw new ApiError(options?.body instanceof FormData ? 'upload_failed' : 'backend_unreachable',
-      `${options?.body instanceof FormData ? 'Photo upload failed; backend receipt is unknown. ' : ''}Cannot reach ${API_URL} (${path}). Open ${API_URL}/health on the phone. Check for a changed laptop IP, same Wi-Fi, backend --host 0.0.0.0, firewall and EXPO_PUBLIC_API_URL; restart Expo with --clear after changing it.${recovery}`);
+    if (error instanceof TypeError) {
+      const currentApiUrl = getApiUrl();
+      throw new ApiError(options?.body instanceof FormData ? 'upload_failed' : 'backend_unreachable',
+        `${options?.body instanceof FormData ? 'Photo upload failed; backend receipt is unknown. ' : ''}Cannot reach ${currentApiUrl} (${path}). Open ${currentApiUrl}/health on the phone. Check for a changed laptop IP, same Wi-Fi, backend --host 0.0.0.0, firewall and EXPO_PUBLIC_API_URL; restart Expo with --clear after changing it.${recovery}`);
+    }
     throw error;
   } finally { clearTimeout(timeout); }
 }
@@ -138,9 +200,9 @@ async function imageForm(image: ImagePickerAsset): Promise<FormData> {
   } else {
     // Check the actual cached file on every attempt: picker metadata can outlive it.
     if (!/^(file|content):\/\//.test(image.uri)) throw new ApiError('photo_unavailable', 'The native photo URI is unavailable. Retake the photo or choose it again from Gallery.');
-    let file: File;
+    let file: InstanceType<typeof FileSystem.File>;
     try {
-      file = new File(image.uri);
+      file = new FileSystem.File(image.uri);
       if (!file.exists || file.size === 0) throw new Error('missing');
     } catch { throw new ApiError('photo_unavailable', 'The photo file is missing, empty or unreadable. Retake it or choose it again from Gallery. If a save was pending, check history first.'); }
     if (file.size > 10 * 1024 * 1024) throw new ApiError('upload_too_large', 'The photo is larger than 10 MB. Choose a smaller photo.');

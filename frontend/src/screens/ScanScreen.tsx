@@ -7,13 +7,15 @@ import { colors, s } from '../theme';
 import { Button, Field, Title, Badge } from '../components/UI';
 import { PlantPicker } from '../components/PlantPicker';
 import { Icon } from '../components/Icon';
+import { getAppStrings } from '../treatmentGuidance';
 
 export function ScanScreen({ j }: { j: Journal }) {
+  const strings = getAppStrings(j.language || 'en');
   return (
     <>
       <Title
-        title="Scan plant leaf"
-        subtitle="Take a photo or upload from gallery — AgriSense detects the plant, disease, and treatment."
+        title={strings.scanTitle}
+        subtitle={strings.scanSubtitle}
       />
 
       {j.draftAvailable && !j.image && (
@@ -83,7 +85,7 @@ export function ScanScreen({ j }: { j: Journal }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <View style={{ flex: 1, minWidth: 180 }}>
             <Button
-              title={j.image ? 'Retake Photo' : 'Take Photo'}
+              title={j.image ? strings.retakePhoto : strings.takePhoto}
               icon="scan"
               disabled={j.locked}
               onPress={() => void j.pick(true)}
@@ -91,7 +93,7 @@ export function ScanScreen({ j }: { j: Journal }) {
           </View>
           <View style={{ flex: 1, minWidth: 180 }}>
             <Button
-              title="Choose from Gallery"
+              title={strings.chooseGallery}
               secondary
               disabled={j.locked}
               onPress={() => void j.pick(false)}
@@ -148,12 +150,10 @@ export function ScanScreen({ j }: { j: Journal }) {
         {j.image && (
           <View
             style={{
-              backgroundColor: '#F2F8F4',
+              backgroundColor: '#F1F7F2',
               borderRadius: 18,
-              padding: 16,
-              gap: 12,
-              borderWidth: 1,
-              borderColor: '#C5DEC9',
+              padding: 18,
+              gap: 13,
             }}
           >
             <View style={s.between}>
@@ -221,7 +221,7 @@ export function ScanScreen({ j }: { j: Journal }) {
               title={
                 j.quickCrop && j.quickCrop !== 'auto'
                   ? `Scan as ${j.quickCrop.charAt(0).toUpperCase() + j.quickCrop.slice(1)} & Diagnose`
-                  : 'Quick Scan & Auto-Diagnose (1 Step)'
+                  : strings.quickDiagnoseBtn
               }
               icon="analysis"
               iconVariant="dashboard"

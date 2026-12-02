@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { s, colors } from '../theme';
 import { Icon, IconName } from './Icon';
 
@@ -37,7 +37,11 @@ export function Button({
         s.button,
         compact && s.buttonCompact,
         secondary && s.secondary,
-        selected && secondary && { backgroundColor: colors.pale, borderColor: colors.green, borderWidth: 1.5 },
+        selected && secondary && {
+          backgroundColor: colors.pale,
+          borderColor: colors.green,
+          borderWidth: 1.5,
+        },
         selected && !secondary && { borderWidth: 1.5, borderColor: colors.greenDark || colors.green },
         disabled && s.disabled,
         pressed && !disabled && { transform: [{ scale: 0.98 }], opacity: 0.9 },
@@ -48,7 +52,7 @@ export function Button({
           name={icon}
           variant={iconVariant}
           size={compact ? 16 : 19}
-          color={secondary ? colors.green : '#FFF'}
+          color={secondary ? (selected ? colors.green : colors.ink) : '#FFF'}
         />
       )}
       <Text
@@ -56,6 +60,7 @@ export function Button({
           s.buttonText,
           compact && s.buttonCompactText,
           secondary && s.secondaryText,
+          selected && secondary && { color: colors.green, fontWeight: '700' },
           { flexShrink: 1 },
         ]}
       >
@@ -92,7 +97,14 @@ export function Field({
         style={[
           s.input,
           multiline && { minHeight: 96, textAlignVertical: 'top' },
-          focused && { borderColor: colors.green, borderWidth: 2, backgroundColor: colors.white },
+          focused && {
+            borderColor: colors.green,
+            borderWidth: 2,
+            backgroundColor: colors.white,
+            ...(Platform.OS === 'web'
+              ? ({ boxShadow: '0 0 0 3px rgba(23, 89, 62, 0.12)' } as object)
+              : {}),
+          },
         ]}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
@@ -122,14 +134,6 @@ export function Badge({
         : tone === 'neutral'
           ? '#EEF2EE'
           : colors.pale;
-  const border =
-    tone === 'amber'
-      ? '#F5D5A6'
-      : tone === 'error'
-        ? '#F4CECA'
-        : tone === 'neutral'
-          ? colors.line
-          : '#CBE0D2';
   const fg =
     tone === 'amber'
       ? colors.amber
@@ -140,7 +144,7 @@ export function Badge({
           : colors.green;
 
   return (
-    <View style={[s.badge, { backgroundColor: bg, borderColor: border }]}>
+    <View style={[s.badge, { backgroundColor: bg }]}>
       <Text style={[s.badgeText, { color: fg }]}>{children}</Text>
     </View>
   );
@@ -153,7 +157,7 @@ export function Title({ title, subtitle }: { title: string; subtitle: string }) 
       <Text accessibilityRole="header" style={[s.title, width < 420 && { fontSize: 27, lineHeight: 32 }]}>
         {title}
       </Text>
-      <Text style={[s.muted, { fontSize: 14, lineHeight: 20 }]}>{subtitle}</Text>
+      <Text style={[s.muted, { fontSize: 14.5, lineHeight: 21 }]}>{subtitle}</Text>
     </View>
   );
 }
@@ -163,9 +167,9 @@ export function Empty({ title, children }: { title: string; children: string }) 
     <View style={[s.card, s.empty]}>
       <View
         style={{
-          width: 56,
-          height: 56,
-          borderRadius: 28,
+          width: 60,
+          height: 60,
+          borderRadius: 20,
           backgroundColor: colors.pale,
           alignItems: 'center',
           justifyContent: 'center',

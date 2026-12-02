@@ -6,8 +6,10 @@ import { Button, Badge, Empty } from '../components/UI';
 import { Icon } from '../components/Icon';
 import { ObservationCard } from '../components/ObservationCard';
 import { homeHealthSummary, followUpCareReminder } from '../recordState';
+import { getAppStrings } from '../treatmentGuidance';
 
 export function HomeScreen({ j }: { j: Journal }) {
+  const strings = getAppStrings(j.language || 'en');
   const all = Object.values(j.records)
     .flat()
     .sort((a, b) => (b.observed_at || b.created_at).localeCompare(a.observed_at || a.created_at));
@@ -17,9 +19,9 @@ export function HomeScreen({ j }: { j: Journal }) {
   return (
     <>
       <View style={{ gap: 6 }}>
-        <Text style={s.eyebrow}>Your growing journal</Text>
-        <Text style={s.title}>A little closer to your plants.</Text>
-        <Text style={s.muted}>Your plants, one observation at a time.</Text>
+        <Text style={s.eyebrow}>{strings.heroEyebrow}</Text>
+        <Text style={s.title}>{strings.heroHeadline}</Text>
+        <Text style={s.muted}>{strings.heroSub}</Text>
       </View>
 
       <View style={s.hero}>
@@ -86,7 +88,7 @@ export function HomeScreen({ j }: { j: Journal }) {
         </View>
         <View style={{ paddingTop: 4 }}>
           <Button
-            title="Scan Plant"
+            title={strings.scanPlantBtn}
             icon="scan"
             iconVariant="dashboard"
             secondary

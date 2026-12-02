@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Journal } from '../hooks/useJournal';
 import { colors, s } from '../theme';
-import { Title, Button } from '../components/UI';
+import { Title, Button, Field } from '../components/UI';
 import { Icon } from '../components/Icon';
+import { getAppStrings } from '../treatmentGuidance';
 
 const sections = [
   [
@@ -35,6 +36,9 @@ const sections = [
 
 export function MoreScreen({ j }: { j: Journal }) {
   const [open, setOpen] = useState<string | null>('About AgriSense');
+  const [urlInput, setUrlInput] = useState(j.serverUrl || '');
+  const [urlStatus, setUrlStatus] = useState('');
+  const strings = getAppStrings(j.language || 'en');
   return (
     <>
       <Title title="A little more" subtitle="Get to know your plant journal." />
@@ -103,6 +107,72 @@ export function MoreScreen({ j }: { j: Journal }) {
             )}
             {isOpen && title === 'Settings' && (
               <>
+                <View
+                  style={{
+                    backgroundColor: '#F3F7F4',
+                    borderRadius: 14,
+                    padding: 13,
+                    gap: 8,
+                  }}
+                >
+                  <Text style={s.label}>{strings.startOnScanTitle}</Text>
+                  <Text style={s.muted}>{strings.startOnScanDesc}</Text>
+                  <Button
+                    title={j.startOnScan ? 'Enabled (opens Scanner first)' : 'Disabled (opens Home first)'}
+                    secondary={!j.startOnScan}
+                    compact
+                    onPress={() => j.toggleStartOnScan?.(!j.startOnScan)}
+                  />
+                </View>
+                <View
+                  style={{
+                    backgroundColor: '#F3F7F4',
+                    borderRadius: 14,
+                    padding: 13,
+                    gap: 8,
+                  }}
+                >
+                  <Text style={s.label}>Backend Server URL</Text>
+                  <Text style={s.muted}>
+                    Point the app to your hosted HTTPS backend URL (or laptop LAN IP for Wi-Fi testing).
+                  </Text>
+                  <Field
+                    label="Server URL (http:// or https://)"
+                    value={urlInput}
+                    setValue={setUrlInput}
+                    disabled={j.busy}
+                    maxLength={200}
+                  />
+                  <View style={s.wrap}>
+                    <Button
+                      title="Save & Connect"
+                      compact
+                      disabled={j.busy || !urlInput.trim()}
+                      onPress={() => {
+                        setUrlStatus('');
+                        void j.updateServerUrl?.(urlInput).then(ok => {
+                          if (ok) setUrlStatus('Server URL updated.');
+                        });
+                      }}
+                    />
+                    <Button
+                      title="Reset to Default"
+                      secondary
+                      compact
+                      disabled={j.busy}
+                      onPress={() => {
+                        setUrlStatus('');
+                        void j.updateServerUrl?.('').then(ok => {
+                          if (ok) {
+                            setUrlInput(j.serverUrl || '');
+                            setUrlStatus('Restored default server URL.');
+                          }
+                        });
+                      }}
+                    />
+                  </View>
+                  {!!urlStatus && <Text style={s.notice}>{urlStatus}</Text>}
+                </View>
                 <Text style={s.notice}>
                   {j.health
                     ? `Observation service connected · ${j.health.capabilities.tomato_analysis ? 'Tomato analysis available' : 'Record-only mode'}`
