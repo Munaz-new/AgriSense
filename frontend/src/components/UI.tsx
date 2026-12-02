@@ -1,36 +1,181 @@
-import React,{ useState } from 'react';
-import { Pressable,Text,TextInput,View,useWindowDimensions } from 'react-native';
-import { s,colors } from '../theme';
-import { Icon,IconName } from './Icon';
-export const date=(value: string) => new Date(value).toLocaleString();
-export function Button({ title,onPress,disabled=false,secondary=false,icon,iconVariant,selected,accessibilityLabel }: { title: string; onPress: () => void; disabled?: boolean; secondary?: boolean; icon?: IconName; iconVariant?: 'dashboard'; selected?: boolean; accessibilityLabel?: string; }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled,...(selected===undefined?{}:{selected}) }} disabled={disabled} onPress={onPress} style={({ pressed }) => [s.button,secondary&&s.secondary,disabled&&s.disabled,selected&&{ borderWidth: 1,borderColor: colors.green },pressed&&{ transform: [{ scale: 0.97 }],opacity: .86 }]}>
-    {icon&&<Icon name={icon} variant={iconVariant} size={20} color={secondary? colors.green:'#FFF'} />}<Text style={[s.buttonText,secondary&&s.secondaryText,{ flexShrink: 1 }]}>{title}</Text>
-  </Pressable>;
+import React, { useState } from 'react';
+import { Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { s, colors } from '../theme';
+import { Icon, IconName } from './Icon';
+
+export const date = (value: string) => new Date(value).toLocaleString();
+
+export function Button({
+  title,
+  onPress,
+  disabled = false,
+  secondary = false,
+  compact = false,
+  icon,
+  iconVariant,
+  selected,
+  accessibilityLabel,
+}: {
+  title: string;
+  onPress: () => void;
+  disabled?: boolean;
+  secondary?: boolean;
+  compact?: boolean;
+  icon?: IconName;
+  iconVariant?: 'dashboard';
+  selected?: boolean;
+  accessibilityLabel?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled, ...(selected === undefined ? {} : { selected }) }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        s.button,
+        compact && s.buttonCompact,
+        secondary && s.secondary,
+        selected && secondary && { backgroundColor: colors.pale, borderColor: colors.green, borderWidth: 1.5 },
+        selected && !secondary && { borderWidth: 1.5, borderColor: colors.greenDark || colors.green },
+        disabled && s.disabled,
+        pressed && !disabled && { transform: [{ scale: 0.98 }], opacity: 0.9 },
+      ]}
+    >
+      {icon && (
+        <Icon
+          name={icon}
+          variant={iconVariant}
+          size={compact ? 16 : 19}
+          color={secondary ? colors.green : '#FFF'}
+        />
+      )}
+      <Text
+        style={[
+          s.buttonText,
+          compact && s.buttonCompactText,
+          secondary && s.secondaryText,
+          { flexShrink: 1 },
+        ]}
+      >
+        {title}
+      </Text>
+    </Pressable>
+  );
 }
-export function Field({ label,value,setValue,numeric=false,disabled=false,multiline=false,maxLength=100 }: { label: string; value: string; setValue: (text: string) => void; numeric?: boolean; disabled?: boolean; multiline?: boolean; maxLength?: number; }) {
-  const [focused,setFocused]=useState(false);
-  return <View style={s.field}>
-    <Text style={s.label}>{label}</Text>
-    <TextInput accessibilityLabel={label} placeholderTextColor="#89958D" style={[s.input,multiline&&{ minHeight: 100,textAlignVertical: 'top' },focused&&{ borderColor: colors.green,borderWidth: 2 }]} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} editable={!disabled} value={value} onChangeText={setValue} keyboardType={numeric? 'numbers-and-punctuation':'default'} maxLength={maxLength} multiline={multiline} />
-  </View>;
+
+export function Field({
+  label,
+  value,
+  setValue,
+  numeric = false,
+  disabled = false,
+  multiline = false,
+  maxLength = 100,
+}: {
+  label: string;
+  value: string;
+  setValue: (text: string) => void;
+  numeric?: boolean;
+  disabled?: boolean;
+  multiline?: boolean;
+  maxLength?: number;
+}) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={s.field}>
+      <Text style={s.label}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor="#89958D"
+        style={[
+          s.input,
+          multiline && { minHeight: 96, textAlignVertical: 'top' },
+          focused && { borderColor: colors.green, borderWidth: 2, backgroundColor: colors.white },
+        ]}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        editable={!disabled}
+        value={value}
+        onChangeText={setValue}
+        keyboardType={numeric ? 'numbers-and-punctuation' : 'default'}
+        maxLength={maxLength}
+        multiline={multiline}
+      />
+    </View>
+  );
 }
-export function Badge({ children }: { children: string; }) {
-  return <View style={s.badge}>
-    <Text style={s.badgeText}>{children}</Text>
-  </View>;
+
+export function Badge({
+  children,
+  tone = 'green',
+}: {
+  children: string;
+  tone?: 'green' | 'amber' | 'neutral' | 'error';
+}) {
+  const bg =
+    tone === 'amber'
+      ? colors.amberPaper
+      : tone === 'error'
+        ? colors.errorPaper
+        : tone === 'neutral'
+          ? '#EEF2EE'
+          : colors.pale;
+  const border =
+    tone === 'amber'
+      ? '#F5D5A6'
+      : tone === 'error'
+        ? '#F4CECA'
+        : tone === 'neutral'
+          ? colors.line
+          : '#CBE0D2';
+  const fg =
+    tone === 'amber'
+      ? colors.amber
+      : tone === 'error'
+        ? colors.error
+        : tone === 'neutral'
+          ? colors.muted
+          : colors.green;
+
+  return (
+    <View style={[s.badge, { backgroundColor: bg, borderColor: border }]}>
+      <Text style={[s.badgeText, { color: fg }]}>{children}</Text>
+    </View>
+  );
 }
-export function Title({ title,subtitle }: { title: string; subtitle: string; }) {
-  const { width }=useWindowDimensions();
-  return <View style={{ gap: 6 }}>
-    <Text accessibilityRole="header" style={[s.title,width<420&&{ fontSize: 28,lineHeight: 33 }]}>{title}</Text>
-    <Text style={s.muted}>{subtitle}</Text>
-  </View>;
+
+export function Title({ title, subtitle }: { title: string; subtitle: string }) {
+  const { width } = useWindowDimensions();
+  return (
+    <View style={{ gap: 6 }}>
+      <Text accessibilityRole="header" style={[s.title, width < 420 && { fontSize: 27, lineHeight: 32 }]}>
+        {title}
+      </Text>
+      <Text style={[s.muted, { fontSize: 14, lineHeight: 20 }]}>{subtitle}</Text>
+    </View>
+  );
 }
-export function Empty({ title,children }: { title: string; children: string; }) {
-  return <View style={[s.card,s.empty]}>
-    <Icon name="plants" size={38} />
-    <Text style={s.heading}>{title}</Text>
-    <Text style={[s.muted,{ textAlign: 'center' }]}>{children}</Text>
-  </View>;
+
+export function Empty({ title, children }: { title: string; children: string }) {
+  return (
+    <View style={[s.card, s.empty]}>
+      <View
+        style={{
+          width: 56,
+          height: 56,
+          borderRadius: 28,
+          backgroundColor: colors.pale,
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginBottom: 4,
+        }}
+      >
+        <Icon name="plants" size={30} />
+      </View>
+      <Text style={s.heading}>{title}</Text>
+      <Text style={[s.muted, { textAlign: 'center', maxWidth: 340 }]}>{children}</Text>
+    </View>
+  );
 }

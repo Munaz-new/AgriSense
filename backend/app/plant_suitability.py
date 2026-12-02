@@ -37,6 +37,8 @@ class PlantContentVerifier:
         "a photograph of a tomato plant leaf with visible disease spots",
         "a photograph of a healthy tomato leaf",
         "a photograph of foliage on a living plant",
+        "a photograph of fruit on a plant or tree branch",
+        "a close-up photograph of fresh or diseased fruit such as apple, grape, orange, banana, or strawberry",
     )
     UNRELATED_PROMPTS = (
         "a document with text and a logo",
@@ -45,8 +47,11 @@ class PlantContentVerifier:
         "an infographic or chart",
         "a photograph of a person",
         "a photograph of an animal",
-        "a photograph of fruit without leaves",
         "a photograph of a household object",
+    )
+    PART_PROMPTS = (
+        "a close-up photograph of plant leaves or foliage without prominent fruit",
+        "a close-up photograph of fruit such as apples, grapes, oranges, bananas, or strawberries",
     )
     # A relative cosine similarity margin, not a classifier confidence cutoff.
     CLEAR_MARGIN = 0.02
@@ -76,6 +81,8 @@ class PlantContentVerifier:
             self._text_features = text / text.norm(dim=-1, keepdim=True)
             if not torch.isfinite(self._text_features).all():
                 raise RuntimeError("Plant-content screening produced invalid text features.")
+            part_text = self._model.encode_text(tokenizer(self.PART_PROMPTS))
+            self._part_features = part_text / part_text.norm(dim=-1, keepdim=True)
         self._positive_count = len(self.PLANT_PROMPTS)
         self.weights_path = weights_path.resolve()
         logging.getLogger(__name__).info('Plant suitability ViT-B-32 OpenAI weights loaded locally')
@@ -119,17 +126,36 @@ class PlantContentVerifier:
         if all(m[2] >= self.CLEAR_MARGIN for m in margins):
             return SuitabilityResult(
                 Suitability.PLANT,
-                "Plant or leaf content is supported by the suitability check. Disease results can still be wrong.",
+                "Plant, leaf, or fruit content is supported by the suitability check. Disease results can still be wrong.",
                 plant, unrelated,
             )
         if all(m[2] <= -self.CLEAR_MARGIN for m in margins):
             return SuitabilityResult(
                 Suitability.NON_PLANT,
-                "This image appears unrelated to a plant or leaf. Choose a clear tomato-leaf photo before analysis.",
+                "This image appears unrelated to a plant, leaf, or fruit. Choose a clear plant leaf or fruit photo before analysis.",
                 plant, unrelated,
             )
         return SuitabilityResult(
             Suitability.INCONCLUSIVE,
-            "Plant or leaf content could not be verified clearly. Choose a closer, well-lit tomato-leaf photo.",
+            "Plant content could not be verified clearly. Choose a closer, well-lit plant leaf or fruit photo.",
             plant, unrelated,
         )
+
+    def classify_part(self, image: bytes) -> str:
+        """Distinguish prominent fruit photos from plant leaf photos using OpenCLIP."""
+        part_features = getattr(self, "_part_features", None)
+        if part_features is None:
+            return "leaf"
+        try:
+            with Image.open(BytesIO(image)) as source:
+                rgb = ImageOps.exif_transpose(source).convert("RGB")
+                tensor = self._preprocess(rgb).unsqueeze(0)
+            with self._torch.inference_mode():
+                features = self._model.encode_image(tensor)
+                features = features / features.norm(dim=-1, keepdim=True)
+                sims = (features @ part_features.T)[0]
+                leaf_sim = float(sims[0].item())
+                fruit_sim = float(sims[1].item())
+            return "fruit" if fruit_sim > leaf_sim + 0.01 else "leaf"
+        except Exception:
+            return "leaf"

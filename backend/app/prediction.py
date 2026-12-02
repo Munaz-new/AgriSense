@@ -72,3 +72,55 @@ class TrainedTomatoPredictor:
             return Prediction(**self.classifier.predict(image))
         except (ValueError, RuntimeError, OSError) as error:
             raise PredictionUnavailableError('Model inference is unavailable.') from error
+
+
+class MultiCropPredictor:
+    """Adapter for an optional 38-class multi-crop checkpoint (MobileNetV2 or Kaggle CNN_NeuralNet)."""
+    supports_severity: bool = True
+
+    def __init__(self, checkpoint):
+        from pathlib import Path
+        checkpoint = Path(checkpoint)
+        if not checkpoint.is_file():
+            raise FileNotFoundError('No multi-crop checkpoint found; multi-crop analysis is unavailable.')
+        import sys
+        repository = str(Path(__file__).resolve().parents[2])
+        if repository not in sys.path:
+            sys.path.insert(0, repository)
+        from model.agrisense_model.multicrop import MultiCropClassifier
+        self.classifier = MultiCropClassifier(checkpoint)
+        self.supported_crops = tuple(self.classifier.supported_crops)
+        with checkpoint.open('rb') as source:
+            self.checkpoint_id = 'sha256:' + file_digest(source, 'sha256').hexdigest()
+
+    def predict(self, image: bytes, crop: str | None = None) -> Prediction:
+        try:
+            return Prediction(**self.classifier.predict(image, crop_filter=crop))
+        except (ValueError, RuntimeError, OSError) as error:
+            raise PredictionUnavailableError('Multi-crop inference is unavailable.') from error
+
+
+class FruitPredictor:
+    """Adapter for the optional ConvNeXt fruit health/rot checkpoint."""
+    supports_severity: bool = False
+
+    def __init__(self, checkpoint):
+        from pathlib import Path
+        checkpoint = Path(checkpoint)
+        if not checkpoint.is_file():
+            raise FileNotFoundError('No fruit checkpoint found; fruit analysis is unavailable.')
+        import sys
+        repository = str(Path(__file__).resolve().parents[2])
+        if repository not in sys.path:
+            sys.path.insert(0, repository)
+        from model.agrisense_model.fruit import FruitClassifier
+        self.classifier = FruitClassifier(checkpoint)
+        self.supported_fruits = tuple(self.classifier.supported_fruits)
+        with checkpoint.open('rb') as source:
+            self.checkpoint_id = 'sha256:' + file_digest(source, 'sha256').hexdigest()
+
+    def predict(self, image: bytes, crop: str | None = None) -> Prediction:
+        try:
+            return Prediction(**self.classifier.predict(image, crop_filter=crop))
+        except (ValueError, RuntimeError, OSError) as error:
+            raise PredictionUnavailableError('Fruit inference is unavailable.') from error

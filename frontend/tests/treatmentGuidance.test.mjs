@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TOMATO_GUIDANCE, treatmentGuidance, GUIDANCE_LIMITATIONS } from '../src/treatmentGuidance.ts';
+import { TOMATO_GUIDANCE, MULTI_CROP_GUIDANCE, FRUIT_GUIDANCE, GUIDE_LANGUAGES, localizedTreatmentContent, readChecklist, toggleChecklistIndex, treatmentGuidance, treatmentVideoPath, treatmentVideoSearchUrl, GUIDANCE_LIMITATIONS } from '../src/treatmentGuidance.ts';
 
 const modelClasses = JSON.parse(readFileSync(new URL('../../model/configs/tomato.json', import.meta.url))).class_names;
 const real = disease => ({ disease, is_mock: false, analysis_status: 'completed' });
@@ -38,4 +38,40 @@ test('healthy is not a guarantee and guidance does not mutate the prediction', (
   assert.match(GUIDANCE_LIMITATIONS, /not a diagnosis/);
   assert.match(GUIDANCE_LIMITATIONS, /locally approved labels/);
   assert.equal(input.disease, 'healthy');
+});
+
+test('multi-crop guidance provides clear plain-English summaries and steps for Apple diseases', () => {
+  for (const label of ['Apple___Apple_scab', 'Apple___Black_rot', 'Apple___Cedar_apple_rust', 'Apple___healthy']) {
+    assert.ok(Object.hasOwn(MULTI_CROP_GUIDANCE, label), label);
+    const guidance = treatmentGuidance(real(label));
+    assert.ok(guidance.summary && guidance.summary.length > 20, label);
+    assert.ok(guidance.steps.length >= 2, label);
+  }
+});
+
+test('fruit guidance provides plain-English advice for fresh and rotten fruits', () => {
+  for (const label of ['fresh_apple', 'rotten_apple', 'fresh_grape', 'rotten_grape']) {
+    assert.ok(Object.hasOwn(FRUIT_GUIDANCE, label), label);
+    const guidance = treatmentGuidance(real(label));
+    assert.ok(guidance.summary && guidance.summary.length > 20, label);
+    assert.ok(guidance.steps.length >= 3, label);
+  }
+  assert.equal(treatmentVideoPath('Apple___Apple_scab'), '/treatment-videos/Apple___Apple_scab.mp4');
+  assert.equal(treatmentVideoPath(null), null);
+  assert.ok(treatmentVideoSearchUrl('Apple___Apple_scab').startsWith('https://www.youtube.com/results?search_query='));
+});
+
+test('localized treatment guidance translates farmer steps cleanly and toggles checklist items', () => {
+  const appleGuidance = treatmentGuidance(real('Apple___Apple_scab'));
+  assert.ok(GUIDE_LANGUAGES.some(l => l.code === 'hi') && GUIDE_LANGUAGES.some(l => l.code === 'es'));
+  const hi = localizedTreatmentContent('Apple___Apple_scab', appleGuidance, 'hi');
+  assert.match(hi.heading, /उपचार/);
+  assert.ok(hi.steps.length >= 3);
+  const en = localizedTreatmentContent('Apple___Apple_scab', appleGuidance, 'en');
+  assert.deepEqual(en.steps, appleGuidance.steps);
+
+  assert.deepEqual(readChecklist('chk-test-1'), []);
+  assert.deepEqual(toggleChecklistIndex('chk-test-1', 1), [1]);
+  assert.deepEqual(toggleChecklistIndex('chk-test-1', 0), [0, 1]);
+  assert.deepEqual(toggleChecklistIndex('chk-test-1', 1), [0]);
 });

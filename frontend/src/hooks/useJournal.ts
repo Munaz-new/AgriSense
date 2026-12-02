@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { captureNativePhoto,pickedPhoto } from '../photoCapture';
 import { captureBrowserPhoto } from '../browserCamera';
 import { api,Observation,Plant,SoilCondition,ValidationResult,Health,Progression,ImageValidationError,PlantSuitabilityError,SuitabilityState } from '../api';
-import { observationTime,retryId,captureObservation,scanBlockers } from '../recordState';
+import { observationTime,retryId,captureObservation,scanBlockers,canAnalyzeCrop } from '../recordState';
 import type { Screen } from '../navigation/BottomNav';
 import { draftStorageAvailable,writeDraft,readDraft,removeDraft } from '../draftStore';
 
@@ -20,7 +20,9 @@ export function useJournal() {
   const [result,setResult]=useState<Observation|null>(null);
   const [name,setName]=useState('');
   const [cropName,setCropName]=useState('');
-  const [cropChoice,setCropChoice]=useState<'tomato'|'other'|'unknown'>('unknown');
+  const [cropChoice,setCropChoice]=useState<'tomato'|'apple'|'other'|'unknown'>('unknown');
+  const [quickCrop,setQuickCrop]=useState<string>('auto');
+  const [scanType,setScanType]=useState<'auto'|'leaf'|'fruit'>('auto');
   const [pendingPlant,setPendingPlant]=useState<{ id:string; name:string; crop:string|null }|null>(null);
   const [image,setImage]=useState<ImagePicker.ImagePickerAsset|null>(null);
   const [photoMessage,setPhotoMessage]=useState('');
@@ -151,7 +153,7 @@ export function useJournal() {
     });
   }
   async function pick(camera: boolean) {
-    if(locked||operation.current||!selected) return;
+    if(locked||operation.current) return;
     if(draftAvailable&&!image) { setError('Restore or explicitly discard the local recovery copy before starting another photo.'); return; }
     await run(async () => {
       setPhotoMessage('');
@@ -216,7 +218,7 @@ export function useJournal() {
     if(!selected||!image) return;
     await run(async () => {
       if(pendingAnalysis!==null&&pendingAnalysis!==analyze) throw new Error('Retry the same action or discard the draft after checking history.');
-      if(analyze&&(!health?.capabilities.tomato_analysis||selected.crop_name?.trim().toLowerCase()!=='tomato')) throw new Error('Tomato analysis is unavailable for this plant. Save without analysis instead.');
+      if(analyze&&!canAnalyzeCrop(health,selected.crop_name)) throw new Error('Disease analysis is unavailable for this plant. Save without analysis instead.');
       const temp=temperature.trim()? Number(temperature):null;
       const hum=humidity.trim()? Number(humidity):null;
       const timestamp=observationTime(observedAt);
@@ -229,6 +231,40 @@ export function useJournal() {
         { request_id: id,observed_at: timestamp,observed_timezone: observedTimezone,tracking_ref: trackingRef.trim()||null,notes: notes.trim()||null });
       setRecords(previous => ({ ...previous,[selected.id]: [...(previous[selected.id]||[]).filter(item => item.id!==saved.id),saved].sort((a,b) => (a.observed_at||a.created_at).localeCompare(b.observed_at||b.created_at)) }));
       clearDraft(); setResult(saved); setScreen('result');
+    },true);
+  }
+  async function quickScan(cropOverride?: string) {
+    if(pendingPlant) { setError('Finish the pending plant save in My Plants first.'); return; }
+    if(locked||operation.current||!image) return;
+    if(!health||(!health.capabilities.tomato_analysis&&!health.multi_crop_analysis&&!health.fruit_analysis)) {
+      setError('Disease analysis is unavailable. Refresh connection status and retry.');
+      return;
+    }
+    const chosenCrop=(cropOverride??quickCrop).trim().toLowerCase();
+    await run(async () => {
+      const timestamp=observationTime(observedAt);
+      const id=retryId(pendingId);
+      setPendingId(id); setPendingAnalysis(true);
+      const outcome=await api.quickScan(image,{
+        request_id: id,
+        crop: chosenCrop&&chosenCrop!=='auto'? chosenCrop:null,
+        scan_type: scanType,
+        observed_at: timestamp,
+        observed_timezone: observedTimezone,
+        notes: notes.trim()||null,
+      });
+      const [items,comparison]=await Promise.all([
+        api.observations(outcome.plant.id),
+        api.progression(outcome.plant.id,''),
+      ]);
+      setPlants(previous => [outcome.plant,...previous.filter(item => item.id!==outcome.plant.id)]);
+      setSelected(outcome.plant);
+      setRecords(previous => ({ ...previous,[outcome.plant.id]: items }));
+      setObservations(items);
+      setProgress(comparison);
+      clearDraft();
+      setResult(outcome.observation);
+      setScreen('result');
     },true);
   }
 
@@ -253,7 +289,7 @@ export function useJournal() {
     if(busy||pendingId!==null) return;
     if(draftAvailable&&!image) { setError('Open Scan to restore or discard the local recovery copy first.'); return; }
     await run(async () => {
-      const crop=cropChoice==='tomato'? 'tomato':cropChoice==='other'? cropName.trim()||null:null;
+      const crop=cropChoice==='tomato'? 'tomato':cropChoice==='apple'? 'apple':cropChoice==='other'? cropName.trim()||null:null;
       const request=pendingPlant||{ id:retryId(null),name:name.trim(),crop };
       if(!request.name) throw new Error('Enter a name for this plant.');
       setPendingPlant(request);
@@ -297,22 +333,41 @@ export function useJournal() {
     });
     return succeeded;
   }
-  function chooseCrop(choice:'tomato'|'other'|'unknown') {
+  async function deleteObservation(plantId:string,observationId:string):Promise<boolean> {
+    if(locked||operation.current) return false;
+    let succeeded=false;
+    await run(async()=>{
+      const deleted=await api.deleteObservation(plantId,observationId);
+      if(!deleted.deleted||deleted.observation_id!==observationId) throw new Error('The backend did not confirm this observation deletion. Refresh history before retrying.');
+      const [items,comparison]=await Promise.all([
+        api.observations(plantId),
+        selected?.id===plantId? api.progression(plantId,progressRef):Promise.resolve(null),
+      ]);
+      setRecords(previous=>({ ...previous,[plantId]:items }));
+      if(selected?.id===plantId) {
+        setObservations(items);
+        if(comparison) setProgress(comparison);
+      }
+      if(result?.id===observationId) setResult(null);
+      succeeded=true;
+    });
+    return succeeded;
+  }
+  function chooseCrop(choice:'tomato'|'apple'|'other'|'unknown') {
     setCropChoice(choice);
-    if(choice==='tomato') setCropName('');
-    if(choice==='unknown') setCropName('');
+    if(choice==='tomato'||choice==='apple'||choice==='unknown') setCropName('');
   }
   return {
     analysisBlockers: [...(pendingPlant? ['Finish the pending plant save in My Plants first.']:[]),...scanBlockers({ busy,selected,image,validation,suitability,health,pendingAnalysis,temperature,humidity,soilType,condition },true)],
     recordBlockers: [...(pendingPlant? ['Finish the pending plant save in My Plants first.']:[]),...scanBlockers({ busy,selected,image,validation,suitability,health,pendingAnalysis,temperature,humidity,soilType,condition },false)],
     health,screen,plants,selected,records,observations,progress,progressRef,result,
-    name,setName,cropName,setCropName,cropChoice,chooseCrop,image,imageRevision,photoMessage,cancelPhoto,validation,suitability,temperature,setTemperature,
+    name,setName,cropName,setCropName,cropChoice,chooseCrop,quickCrop,setQuickCrop,scanType,setScanType,image,imageRevision,photoMessage,cancelPhoto,validation,suitability,temperature,setTemperature,
     pendingPlant,discardPendingPlant: () => { if(!busy) setPendingPlant(null); },
     humidity,setHumidity,soilType,setSoilType,condition,setCondition,observedAt,observedTimezone,
     trackingRef,setTrackingRef,notes,setNotes,pendingId,pendingAnalysis,busy,error,locked,navigate,
-    openHistory,pick,validateImage,saveRecord,clearDraft,selectPlant,startScan,addPlant,
+    openHistory,pick,validateImage,saveRecord,quickScan,clearDraft,selectPlant,startScan,addPlant,
     draftAvailable,draftMessage,draftRecoverySupported:draftStorageAvailable(),keepDraft,restoreDraft,forgetStoredDraft,
-    updatePlantCrop,deletePlant,refresh: () => run(loadPlants),setProgressRef: (value: string) => { setProgressRef(value); setProgress(null); }
+    updatePlantCrop,deletePlant,deleteObservation,refresh: () => run(loadPlants),setProgressRef: (value: string) => { setProgressRef(value); setProgress(null); }
   };
 }
 export type Journal=ReturnType<typeof useJournal>;

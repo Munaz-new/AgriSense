@@ -1,12 +1,21 @@
 """Journal persistence with optional analysis and atomic retry deduplication per plant."""
 from hashlib import sha256
 import json
+from pathlib import Path
 from uuid import uuid4
 
 from .database import connect, insert_observation
 
 
 class RequestConflict(ValueError):
+    pass
+
+
+class PlantNotFoundError(LookupError):
+    pass
+
+
+class ObservationNotFoundError(LookupError):
     pass
 
 
@@ -54,3 +63,44 @@ def save_record(database_path, upload_dir, plant_id, data, extension, fields, cr
         if written:
             target.unlink(missing_ok=True)
         raise
+
+
+def delete_observation(database_path: Path, upload_dir: Path, plant_id: str, observation_id: str):
+    """Atomically delete one observation, re-link duplicate references, then unlink its upload."""
+    with connect(database_path) as db:
+        db.execute('BEGIN IMMEDIATE')
+        if db.execute('SELECT 1 FROM plants WHERE id=?', (plant_id,)).fetchone() is None:
+            raise PlantNotFoundError('Plant not found.')
+        target = db.execute(
+            'SELECT id, image_path, duplicate_of FROM observations WHERE id=? AND plant_id=?',
+            (observation_id, plant_id),
+        ).fetchone()
+        if target is None:
+            raise ObservationNotFoundError('Observation not found.')
+        dependents = db.execute(
+            'SELECT id FROM observations WHERE duplicate_of=? ORDER BY created_at, id',
+            (observation_id,),
+        ).fetchall()
+        if dependents:
+            if target['duplicate_of'] is not None:
+                db.execute(
+                    'UPDATE observations SET duplicate_of=? WHERE duplicate_of=?',
+                    (target['duplicate_of'], observation_id),
+                )
+            else:
+                replacement = dependents[0]['id']
+                db.execute('UPDATE observations SET duplicate_of=NULL WHERE id=?', (replacement,))
+                if len(dependents) > 1:
+                    db.execute(
+                        'UPDATE observations SET duplicate_of=? WHERE duplicate_of=?',
+                        (replacement, observation_id),
+                    )
+        db.execute('DELETE FROM observations WHERE id=? AND plant_id=?', (observation_id, plant_id))
+    image_path = target['image_path'] or ''
+    if image_path.startswith('/uploads/'):
+        filename = image_path.removeprefix('/uploads/')
+        if filename and '/' not in filename and '\\' not in filename and filename not in {'.', '..'}:
+            candidate = (upload_dir / filename).resolve()
+            if candidate.parent == upload_dir.resolve():
+                candidate.unlink(missing_ok=True)
+    return {'deleted': True, 'plant_id': plant_id, 'observation_id': observation_id}

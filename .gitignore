@@ -94,3 +94,5 @@ client_secret*.json
 
 # Workstation-specific dataset paths and preparation configuration
 model/configs/*.local.json
+# Protect runtime uploaded images
+database/uploads/

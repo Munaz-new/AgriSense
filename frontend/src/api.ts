@@ -54,9 +54,11 @@ export type Progression = {
   }>;
 };
 export type Health = { status: string; prediction_mode: string; is_mock: boolean;
+  supported_crops?: string[]; supported_fruits?: string[]; apple_analysis?: boolean; multi_crop_analysis?: boolean; fruit_analysis?: boolean;
   capabilities: { record_only: boolean; tomato_analysis: boolean; technical_image_validation: boolean; plant_content_screening: boolean; severity_measurement: boolean; health_progression: boolean };
   analysis_message: string };
 export type RecordDetails = { request_id: string; observed_at: string | null; observed_timezone?: string | null; tracking_ref: string | null; notes: string | null };
+export type QuickScanResult = { plant: Plant; observation: Observation; detected_crop: string; created_plant: boolean };
 export class ImageValidationError extends Error {
   constructor(public validation: ValidationResult) { super(validation.message); }
 }
@@ -103,7 +105,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   } catch (error) {
     if (error instanceof NativeUploadError) throw new ApiError('upload_failed', error.message);
     diagnostic(error instanceof ApiError || error instanceof PlantSuitabilityError ? error.code : error instanceof ImageValidationError ? 'image_validation_failed' : error instanceof Error && error.name === 'AbortError' ? 'timeout' : 'request_failed');
-    const saving = options?.method === 'POST' && (path === '/plants' || /\/plants\/[^/]+\/(records|observations)$/.test(path));
+    const saving = options?.method === 'POST' && (path === '/plants' || path === '/quick-scan' || /\/plants\/[^/]+\/(records|observations)$/.test(path));
     const recovery = saving ? ' Refresh history before retrying; the save may have completed. Retry the same submission.' : ' Refresh connection status and retry.';
     if (error instanceof Error && error.name === 'AbortError') throw new ApiError('request_timeout', `Request timed out after 30 seconds (${path}).${recovery}`);
     if (error instanceof TypeError && Platform.OS === 'web' && API_URL.startsWith('https://')) {
@@ -163,6 +165,7 @@ export const api = {
   }),
   deletePlant: (id: string) => request<{ deleted: true; plant_id: string; name: string }>(`/plants/${id}`, { method: 'DELETE' }),
   observations: (id: string) => request<Observation[]>(`/plants/${id}/observations`),
+  deleteObservation: (plantId: string, observationId: string) => request<{ deleted: true; plant_id: string; observation_id: string }>(`/plants/${plantId}/observations/${observationId}`, { method: 'DELETE' }),
   progression: (id: string, trackingRef = '') => request<Progression>(`/plants/${id}/progression${trackingRef.trim() ? `?tracking_ref=${encodeURIComponent(trackingRef.trim())}` : ''}`),
   async record(id: string, image: ImagePickerAsset, environment: Environment, details: RecordDetails) {
     const form = await imageForm(image);
@@ -186,5 +189,12 @@ export const api = {
       if (value !== null) form.append(key, String(value));
     }
     return request<Observation>(`/plants/${id}/observations`, { method: 'POST', body: form });
+  },
+  async quickScan(image: ImagePickerAsset, details: Pick<RecordDetails, 'request_id' | 'observed_at' | 'observed_timezone' | 'notes'> & { crop?: string | null; scan_type?: 'auto' | 'leaf' | 'fruit' }) {
+    const form = await imageForm(image);
+    for (const [key, value] of Object.entries(details)) {
+      if (value !== null && value !== undefined && value !== '') form.append(key, String(value));
+    }
+    return request<QuickScanResult>('/quick-scan', { method: 'POST', body: form });
   },
 };

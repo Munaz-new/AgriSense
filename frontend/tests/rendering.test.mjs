@@ -18,7 +18,7 @@ function load(path) {
   const exports = {};
   runInNewContext(compiled, { exports, require(name) {
     if (name === 'react') return React;
-    if (name === 'react-native') return { Platform: { OS: 'web' }, Text: primitive, View: primitive, ScrollView: primitive, Pressable: primitive, Modal: primitive, ActivityIndicator: primitive, Image: ({ source }) => React.createElement('img', { src: source.uri }), Linking: {} };
+    if (name === 'react-native') return { Platform: { OS: 'web' }, Share: { share: async () => ({}) }, Text: primitive, View: primitive, ScrollView: primitive, Pressable: primitive, Modal: primitive, ActivityIndicator: primitive, Image: ({ source }) => React.createElement('img', { src: source.uri }), Linking: {} };
     if (name.endsWith('/theme')) return { s: {}, colors:{ green:'#216449',muted:'#68766E',error:'#9B3A32' } };
     if (name.endsWith('/api')) return { API_URL: 'http://test-only' };
     if (name.endsWith('/recordState')) return recordState;
@@ -150,4 +150,70 @@ test('Scan explains missing tomato selection and routes to creating/editing with
   assert.ok(html.includes('Create a tomato plant'));
   assert.ok(html.includes('Edit selected plant crop'));
   assert.ok(html.includes('src="kept-photo.jpg"'));
+});
+
+test('HistoryScreen renders CSV/JSON export actions and MoreScreen reflects current capabilities',()=>{
+  const {HistoryScreen}=load(resolve(root,'screens/HistoryScreen.tsx'));
+  const {MoreScreen}=load(resolve(root,'screens/MoreScreen.tsx'));
+  const j={plants:[{id:'p',name:'Tomato',crop_name:'tomato'}],selected:{id:'p',name:'Tomato',crop_name:'tomato'},
+    records:{p:[real]},health:{capabilities:{record_only:true,tomato_analysis:true}},busy:false,locked:false,
+    selectPlant(){},openHistory(){},startScan(){},navigate(){},deleteObservation:async()=>true};
+  const historyHtml=renderToStaticMarkup(React.createElement(HistoryScreen,{j}));
+  for(const text of ['Export history','Export CSV','Export JSON','Printable Health Report','Delete observation']) assert.ok(historyHtml.includes(text),text);
+  const moreHtml=renderToStaticMarkup(React.createElement(MoreScreen,{j}));
+  assert.ok(!moreHtml.includes('Severity and health progression remain unavailable.'));
+});
+
+test('ObservationCard formats Apple disease names cleanly and shows plain-English treatment steps',()=>{
+  const appleObs={...real,id:'apple-obs',disease:'Apple___Apple_scab',confidence:91.4,severity:8.5};
+  const html=renderToStaticMarkup(React.createElement(ObservationCard,{observation:appleObs,plant:{id:'a1',name:'Orchard Apple',crop_name:'apple'}}));
+  assert.ok(html.includes('Apple — Apple Scab'));
+  assert.ok(html.includes('Apple scab is a common fungal infection'));
+  assert.ok(html.includes('UMN Extension: apple scab'));
+  assert.ok(html.includes('<video'));
+  assert.ok(html.includes('/treatment-videos/Apple___Apple_scab.mp4'));
+  assert.ok(html.includes('Watch university extension video tutorials on YouTube'));
+  assert.ok(html.includes('AI Spot Highlight'));
+  assert.ok(html.includes('Action checklist'));
+  assert.ok(html.includes('हिन्दी'));
+});
+
+test('ScanScreen supports Quick 1-Step Scan with no plants and HealthScreen renders Dashboard summary table',()=>{
+  const {ScanScreen}=load(resolve(root,'screens/ScanScreen.tsx'));
+  const {HealthScreen}=load(resolve(root,'screens/HealthScreen.tsx'));
+  const scanHtml=renderToStaticMarkup(React.createElement(ScanScreen,{j:{
+    plants:[],selected:null,health:{multi_crop_analysis:true,capabilities:{record_only:true,tomato_analysis:true}},
+    image:{uri:'apple.jpg',fileName:'apple.jpg'},suitability:{status:'not_checked'},
+    analysisBlockers:[],recordBlockers:[],locked:false,busy:false,
+  }}));
+  assert.ok(scanHtml.includes('Quick Scan &amp; Auto-Diagnose (1 Step)'));
+  const initialScanHtml=renderToStaticMarkup(React.createElement(ScanScreen,{j:{
+    plants:[{id:'p1',name:'plant',crop_name:'tomato'}],selected:{id:'p1',name:'plant',crop_name:'tomato'},
+    health:{capabilities:{record_only:true,tomato_analysis:true}},image:null,validation:null,
+    suitability:{status:'not_checked'},analysisBlockers:[],recordBlockers:[],locked:false,busy:false,
+  }}));
+  assert.ok(initialScanHtml.includes('01 / Plant scanner'));
+  assert.ok(initialScanHtml.includes('Take Photo'));
+  assert.ok(initialScanHtml.includes('Choose from Gallery'));
+  assert.ok(!initialScanHtml.includes('Create a tomato plant'));
+  assert.ok(!initialScanHtml.includes('Select tomato plant:'));
+  const appleObs={...real,id:'apple-obs',disease:'Apple___Apple_scab',confidence:91.4,severity:null};
+  const healthHtml=renderToStaticMarkup(React.createElement(HealthScreen,{j:{
+    selected:{id:'a1',name:'Apple Field Log',crop_name:'apple'},
+    observations:[appleObs],progress:{status:'insufficient_data',message:'Need 2 observations',delta:null},
+    progressRef:'',busy:false,setProgressRef(){},openHistory(){},
+  }}));
+  for(const text of ['Dashboard summary table','Apple Field Log (Apple)','Apple — Apple Scab','91.4%']) assert.ok(healthHtml.includes(text),text);
+
+  const fruitObs={...real,id:'fruit-obs',disease:'rotten_grape',confidence:95.2,severity:null};
+  const fruitHtml=renderToStaticMarkup(React.createElement(ObservationCard,{observation:fruitObs,plant:{id:'g1',name:'Grape Fruit Log',crop_name:'grape'}}));
+  assert.ok(fruitHtml.includes('Grape Fruit — Rotten / Spoiled'));
+  assert.ok(fruitHtml.includes('Remove affected or rotting grape'));
+
+  const fruitScanHtml=renderToStaticMarkup(React.createElement(ScanScreen,{j:{
+    plants:[],selected:null,health:{fruit_analysis:true,supported_fruits:['apple','grape'],capabilities:{record_only:true,tomato_analysis:true}},
+    image:{uri:'grape.jpg'},validation:null,suitability:{status:'not_checked'},scanType:'auto',quickCrop:'auto',
+    analysisBlockers:[],recordBlockers:[],locked:false,busy:false,
+  }}));
+  for(const text of ['Auto (Leaf / Fruit)','Leaf Disease','Fruit Check']) assert.ok(fruitScanHtml.includes(text),text);
 });

@@ -128,3 +128,60 @@ test('prediction display rounds long decimals without modifying the saved score'
   assert.equal(recordLabels(record).confidence,'99.7% prediction score (uncalibrated)');
   assert.equal(record.confidence,99.65035915374756);
 });
+
+test('history export formats CSV with RFC4180 escaping and structured JSON', async () => {
+  const { csvEscape, exportFilename, formatPlantHistoryCsv, formatPlantHistoryJson } = await import('../src/recordState.ts');
+  assert.equal(csvEscape(null), '');
+  assert.equal(csvEscape('a, "b"\nc'), '"a, ""b""\nc"');
+  assert.equal(exportFilename('Greenhouse Tomato #4', 'csv'), 'agrisense-greenhouse-tomato-4-history.csv');
+  assert.equal(exportFilename('   ', 'json'), 'agrisense-plant-history.json');
+
+  const plant = { id: 'p1', name: 'Tomato, North', crop_name: 'tomato', created_at: '2026-01-01T00:00:00Z' };
+  const obs = [{
+    id: 'o1', plant_id: 'p1', image_path: '/uploads/o1.jpg', created_at: '2026-01-02T00:00:00Z',
+    observed_at: '2026-01-02T00:00:00Z', observed_timezone: 'UTC', analysis_status: 'completed',
+    disease: 'Early_blight', severity: 12.5, severity_scale: 'percentage_leaf_area', confidence: 88.2,
+    predictor: 'hybrid', is_mock: false, tracking_ref: 'leaf-1', temperature: 24, humidity: 60,
+    soil_type: 'Loamy', soil_condition: 'Normal', notes: 'Spots on "lower" leaf, check again',
+    duplicate_of: null, checkpoint_id: null, severity_source: null, severity_method: null,
+    severity_version: null, request_id: 'r1', prediction_score: 88.2,
+  }];
+  const csv = formatPlantHistoryCsv(plant, obs);
+  const lines = csv.split('\n');
+  assert.equal(lines.length, 2);
+  assert.ok(lines[0].startsWith('plant_id,plant_name,crop_name,observation_id,'));
+  assert.ok(lines[1].includes('"Tomato, North"'));
+  assert.ok(lines[1].includes('"Spots on ""lower"" leaf, check again"'));
+
+  const parsed = JSON.parse(formatPlantHistoryJson(plant, obs, '2026-01-03T00:00:00Z'));
+  assert.equal(parsed.exported_at, '2026-01-03T00:00:00Z');
+  assert.equal(parsed.observation_count, 1);
+  assert.equal(parsed.plant.name, 'Tomato, North');
+  assert.equal(parsed.observations[0].id, 'o1');
+});
+
+test('printable HTML report escapes user text and follow-up care reminders reflect elapsed days', async () => {
+  const { exportFilename, formatPlantReportHtml, followUpCareReminder } = await import('../src/recordState.ts');
+  assert.equal(exportFilename('Apple Orchard <North>', 'html'), 'agrisense-apple-orchard-north-history.html');
+  const plant = { id: 'p1', name: '<script>Apple</script>', crop_name: 'apple' };
+  const obs = [{
+    id: 'o1', plant_id: 'p1', image_path: '/uploads/o1.jpg', created_at: '2026-01-01T00:00:00Z',
+    observed_at: '2026-01-01T00:00:00Z', observed_timezone: 'UTC', analysis_status: 'completed',
+    disease: 'Apple___Apple_scab', severity: 9.4, severity_scale: 'percentage_leaf_area', confidence: 91.2,
+    predictor: 'multicrop', is_mock: false, tracking_ref: null, temperature: null, humidity: null,
+    soil_type: null, soil_condition: null, notes: '<b>spot</b>', duplicate_of: null,
+    checkpoint_id: null, severity_source: null, severity_method: null, severity_version: null,
+    request_id: 'r1', prediction_score: 91.2,
+  }];
+  const html = formatPlantReportHtml(plant, obs, '2026-01-08T00:00:00Z');
+  assert.ok(html.includes('AgriSense Plant Health Report'));
+  assert.ok(!html.includes('<script>Apple</script>'));
+  assert.ok(html.includes('&lt;script&gt;Apple&lt;/script&gt;'));
+  assert.ok(html.includes('Apple — Apple Scab'));
+
+  const due = followUpCareReminder(obs, Date.parse('2026-01-07T00:00:00Z'));
+  assert.ok(due && due.due === true && due.daysSince === 6);
+  const early = followUpCareReminder(obs, Date.parse('2026-01-02T00:00:00Z'));
+  assert.ok(early && early.due === false);
+  assert.equal(followUpCareReminder([{ ...obs[0], disease: 'Apple___healthy' }], Date.parse('2026-01-10T00:00:00Z')), null);
+});

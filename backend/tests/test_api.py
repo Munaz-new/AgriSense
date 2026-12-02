@@ -174,3 +174,69 @@ def test_persistence_and_image_only_boundary(tmp_path, image):
         assert client.get(f'/plants/{plant_id}').json()['name'] == 'Tomato'
         assert len(client.get(f'/plants/{plant_id}/observations').json()) == 2
         assert client.get(a['image_path']).content == image
+
+
+def test_delete_observation_removes_record_relinks_duplicates_and_unlinks_upload(client, image):
+    plant_id = plant(client, 'Tomato')
+    other_plant = plant(client, 'Other')
+    first = scan(client, plant_id, image).json()
+    second = scan(client, plant_id, image).json()
+    third = scan(client, plant_id, image).json()
+    assert first['duplicate_of'] is None
+    assert second['duplicate_of'] == first['id']
+    assert third['duplicate_of'] == first['id']
+
+    assert client.delete(f'/plants/{other_plant}/observations/{first["id"]}').status_code == 404
+    assert client.delete(f'/plants/{plant_id}/observations/missing').status_code == 404
+    assert client.delete('/plants/missing/observations/missing').status_code == 404
+
+    deleted = client.delete(f'/plants/{plant_id}/observations/{first["id"]}')
+    assert deleted.status_code == 200
+    assert deleted.json() == {'deleted': True, 'plant_id': plant_id, 'observation_id': first['id']}
+    assert client.get(first['image_path']).status_code == 404
+
+    remaining = client.get(f'/plants/{plant_id}/observations').json()
+    assert [row['id'] for row in remaining] == [second['id'], third['id']]
+    assert remaining[0]['duplicate_of'] is None
+    assert remaining[1]['duplicate_of'] == second['id']
+    assert client.get(second['image_path']).content == image
+
+    assert client.delete(f'/plants/{plant_id}/observations/{second["id"]}').status_code == 200
+    assert client.delete(f'/plants/{plant_id}/observations/{third["id"]}').status_code == 200
+    assert client.delete(f'/plants/{plant_id}').status_code == 200
+
+
+def test_treatment_video_endpoint_renders_mp4_and_rejects_unknown_labels(client):
+    res = client.get('/treatment-videos/Apple___Apple_scab.mp4')
+    assert res.status_code == 200
+    assert res.headers['content-type'] == 'video/mp4'
+    assert b'ftyp' in res.content[:32]
+
+    fruit_res = client.get('/treatment-videos/rotten_apple.mp4')
+    assert fruit_res.status_code == 200
+    assert b'ftyp' in fruit_res.content[:32]
+
+    assert client.get('/treatment-videos/unknown_disease.mp4').status_code == 404
+
+
+def test_observation_overlay_endpoint_returns_png_only_for_analyzed_observations_with_severity(client, image):
+    plant_id = client.post('/plants', json={'name': 'Overlay Tomato', 'crop_name': 'tomato'}).json()['id']
+
+    record_only = client.post(
+        f'/plants/{plant_id}/records',
+        data={'request_id': 'overlay-req-only-1', 'soil_condition': 'Normal'},
+        files={'image': ('leaf.png', image, 'image/png')},
+    ).json()
+    assert client.get(f'/observations/{record_only["id"]}/overlay.png').status_code == 404
+
+    analyzed = client.post(
+        f'/plants/{plant_id}/observations',
+        data={'request_id': 'overlay-req-analyzed-1', 'soil_condition': 'Normal'},
+        files={'image': ('leaf.png', image, 'image/png')},
+    ).json()
+    overlay_res = client.get(f'/observations/{analyzed["id"]}/overlay.png')
+    assert overlay_res.status_code == 200
+    assert overlay_res.headers['content-type'] == 'image/png'
+    assert overlay_res.content.startswith(b'\x89PNG\r\n\x1a\n')
+
+    assert client.get('/observations/missing-obs-id/overlay.png').status_code == 404

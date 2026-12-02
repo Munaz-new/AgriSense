@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+if [[ -f "$ROOT/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  . "$ROOT/.env"
+  set +a
+fi
 export PYTHONPATH="$ROOT"
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
 export AGRISENSE_CHECKPOINT_PATH="${AGRISENSE_CHECKPOINT_PATH:-$ROOT/model/checkpoints/tomato_gpu_v2_warmstart_epoch10_run2/best.pt}"

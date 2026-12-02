@@ -585,3 +585,48 @@ test('upload serialization error stays a photo-check error; retry can then pass 
   assert.equal(render().suitability.status,'accepted');
   assert.equal(render().error,'');
 });
+
+test('deleteObservation removes record, refreshes progression, and clears matching result', async () => {
+  const first = { id: 'o1', plant_id: 'p', created_at: '2026-01-01', severity: 10 };
+  const second = { id: 'o2', plant_id: 'p', created_at: '2026-01-02', severity: 14 };
+  let stored = [first, second];
+  let deletedCalls = 0;
+  const render = journalHarness(scanApi({
+    observations: async () => stored,
+    progression: async () => ({ status: stored.length < 2 ? 'insufficient_data' : 'worsening', message: 'Updated', delta: null }),
+    deleteObservation: async (plantId, obsId) => {
+      deletedCalls++;
+      stored = stored.filter(item => item.id !== obsId);
+      return { deleted: true, plant_id: plantId, observation_id: obsId };
+    },
+  }));
+  await render().refresh();
+  await render().openHistory('history');
+  assert.equal(render().observations.length, 2);
+  const ok = await render().deleteObservation('p', 'o1');
+  assert.equal(ok, true);
+  assert.equal(deletedCalls, 1);
+  assert.deepEqual(render().observations, [second]);
+  assert.deepEqual(render().records.p, [second]);
+  assert.equal(render().progress.status, 'insufficient_data');
+});
+
+test('quickScan works with zero prior plants, creates plant profile, and populates dashboard table', async () => {
+  const createdPlant = { id: 'apple-1', name: 'Apple Field Log', crop_name: 'apple', created_at: '2026-01-01' };
+  const obs = { id: 'obs-1', plant_id: 'apple-1', disease: 'Apple___Apple_scab', confidence: 92.3, severity: null, analysis_status: 'completed', is_mock: false, created_at: '2026-01-01' };
+  const render = journalHarness({
+    health: async () => ({ multi_crop_analysis: true, capabilities: { record_only: true, tomato_analysis: true } }),
+    plants: async () => [],
+    observations: async () => [obs],
+    progression: async () => ({ status: 'insufficient_data', message: 'Need 2 observations', delta: null }),
+    quickScan: async () => ({ plant: createdPlant, observation: obs, detected_crop: 'apple', created_plant: true }),
+  });
+  await render().refresh();
+  assert.equal(render().plants.length, 0);
+  await render().pick(false);
+  await render().quickScan();
+  assert.equal(render().screen, 'result');
+  assert.equal(render().selected.id, 'apple-1');
+  assert.equal(render().result.disease, 'Apple___Apple_scab');
+  assert.deepEqual(render().observations, [obs]);
+});

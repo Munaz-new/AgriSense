@@ -10,19 +10,36 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 from starlette.concurrency import run_in_threadpool
 
 from .database import connect, initialize
-from .records import RequestConflict, save_record
+from .records import (
+    ObservationNotFoundError,
+    PlantNotFoundError,
+    RequestConflict,
+    delete_observation,
+    save_record,
+)
 from .progression import progression, DEFAULT_PROGRESSION_POLICY
-from .prediction import MockPredictor, Prediction, PredictionUnavailableError, Predictor, TrainedTomatoPredictor
+from .prediction import (
+    FruitPredictor,
+    MockPredictor,
+    MultiCropPredictor,
+    Prediction,
+    PredictionUnavailableError,
+    Predictor,
+    TrainedTomatoPredictor,
+)
 from .image_validation import (MAX_IMAGE_BYTES, PlantImageValidator, TechnicalPlantImageValidator,
                                ValidationResult, image_extension)
 from .plant_suitability import PlantContentVerifier, Suitability
 from .startup import startup_stage
+from .treatment_videos import get_or_create_treatment_video
+from .lesion_overlay import get_or_create_lesion_overlay
 from .request_limits import LocalRequestBoundary
 from .diagnostics import RequestDiagnostics, event, stage
 from .demo_access import AccessVerifier, DemoAccessBoundary
@@ -79,11 +96,17 @@ class Observation(BaseModel):
     def prediction_score(self) -> float | None:
         """Uncalibrated softmax percentage for real analyses; no score for mock records."""
         return self.confidence if not self.is_mock and self.analysis_status == 'completed' else None
-
     temperature: float | None = None
     humidity: float | None = None
     soil_type: str | None = None
     soil_condition: Literal["Dry", "Normal", "Wet"] | None = None
+
+
+class QuickScanResult(BaseModel):
+    plant: Plant
+    observation: Observation
+    detected_crop: str
+    created_plant: bool
 
 
 def now() -> str:
@@ -97,11 +120,28 @@ async def read_image(upload: UploadFile) -> bytes:
         await upload.close()
 
 
+def normalize_crop_label(value: str | None) -> str:
+    cleaned = (value or '').strip().lower()
+    aliases = {
+        'bell pepper': 'pepper',
+        'pepper,_bell': 'pepper',
+        'corn_(maize)': 'corn',
+        'maize': 'corn',
+        'cherry_(including_sour)': 'cherry',
+        'citrus': 'orange',
+    }
+    return aliases.get(cleaned, cleaned)
+
+
 def create_app(database_path: Path | None = None, upload_dir: Path | None = None,
                predictor: Predictor | None = None,
                validator: PlantImageValidator | None = None,
                checkpoint_path: Path | None = None,
-               plant_verifier: PlantContentVerifier | None = None) -> FastAPI:
+               plant_verifier: PlantContentVerifier | None = None,
+               multicrop_checkpoint_path: Path | None = None,
+               multicrop_predictor: MultiCropPredictor | None = None,
+               fruit_checkpoint_path: Path | None = None,
+               fruit_predictor: FruitPredictor | None = None) -> FastAPI:
     production = os.getenv('AGRISENSE_ENV', 'development').strip().lower() == 'production'
     if os.getenv('RAILWAY_ENVIRONMENT_ID') and not production:
         raise RuntimeError('Railway must run with AGRISENSE_ENV=production.')
@@ -134,13 +174,27 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
         "AGRISENSE_CHECKPOINT_PATH", ROOT / "model/checkpoints/tomato_gpu_v2_warmstart_epoch10_run2/best.pt"))
     if not configured_checkpoint.is_absolute():
         configured_checkpoint = ROOT / configured_checkpoint
+    configured_multicrop = multicrop_checkpoint_path or Path(os.getenv(
+        "AGRISENSE_MULTICROP_CHECKPOINT_PATH", ROOT / "model/checkpoints/plant_diseases_38.pt"))
+    if not configured_multicrop.is_absolute():
+        configured_multicrop = ROOT / configured_multicrop
+    configured_fruit = fruit_checkpoint_path or Path(os.getenv(
+        "AGRISENSE_FRUIT_CHECKPOINT_PATH", ROOT / "model/checkpoints/fruit_freshness_16.pt"))
+    if not configured_fruit.is_absolute():
+        configured_fruit = ROOT / configured_fruit
+    allow_default_multicrop = multicrop_checkpoint_path is not None or (
+        predictor is None and checkpoint_path is None and plant_verifier is None
+    )
+    allow_default_fruit = fruit_checkpoint_path is not None or (
+        predictor is None and checkpoint_path is None and plant_verifier is None
+    )
     inference_lock = Lock()
     validator = validator or TechnicalPlantImageValidator()
     upload_dir.mkdir(parents=True, exist_ok=True)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        nonlocal predictor, plant_verifier
+        nonlocal predictor, plant_verifier, multicrop_predictor, fruit_predictor
         with startup_stage('database'):
             if not production:
                 initialize(database_path)
@@ -152,7 +206,19 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
                 if production:
                     raise RuntimeError('Production tomato model initialization failed.') from None
                 logging.getLogger('uvicorn.error').warning('Tomato analysis unavailable; record-only saving remains enabled.')
-        if plant_verifier is None and isinstance(predictor, TrainedTomatoPredictor):
+        if multicrop_predictor is None and allow_default_multicrop and configured_multicrop.is_file():
+            try:
+                with startup_stage('multicrop_checkpoint'):
+                    multicrop_predictor = await run_in_threadpool(MultiCropPredictor, configured_multicrop)
+            except Exception:
+                logging.getLogger('uvicorn.error').warning('Multi-crop checkpoint failed to load; continuing without multi-crop analysis.')
+        if fruit_predictor is None and allow_default_fruit and configured_fruit.is_file():
+            try:
+                with startup_stage('fruit_checkpoint'):
+                    fruit_predictor = await run_in_threadpool(FruitPredictor, configured_fruit)
+            except Exception:
+                logging.getLogger('uvicorn.error').warning('Fruit checkpoint failed to load; continuing without fruit analysis.')
+        if plant_verifier is None and (isinstance(predictor, TrainedTomatoPredictor) or multicrop_predictor is not None or fruit_predictor is not None):
             try:
                 with startup_stage('plant_suitability'):
                     plant_verifier = await run_in_threadpool(PlantContentVerifier)
@@ -163,9 +229,13 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
         if production and (not isinstance(predictor, TrainedTomatoPredictor) or plant_verifier is None):
             raise RuntimeError('Production requires both trained model components.')
         app.state.predictor = predictor
+        app.state.multicrop_predictor = multicrop_predictor
+        app.state.fruit_predictor = fruit_predictor
         app.state.plant_verifier = plant_verifier
-        logging.getLogger('uvicorn.error').info('AgriSense startup state=ready record_only=true tomato_analysis=%s',
-                                              isinstance(predictor, TrainedTomatoPredictor) and plant_verifier is not None)
+        logging.getLogger('uvicorn.error').info('AgriSense startup state=ready record_only=true tomato_analysis=%s multi_crop_analysis=%s fruit_analysis=%s',
+                                              isinstance(predictor, TrainedTomatoPredictor) and plant_verifier is not None,
+                                              multicrop_predictor is not None and plant_verifier is not None,
+                                              fruit_predictor is not None and plant_verifier is not None)
         yield
 
     app = FastAPI(title="AgriSense: Plant Disease Detection and Health Monitoring Using Hybrid CNN-Transformer Architecture", lifespan=lifespan,
@@ -188,6 +258,36 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
     # In production the whole mount is behind signed identity verification.
     # Every invited demonstrator shares this journal; there are no separate tenants.
     app.mount("/uploads", StaticFiles(directory=upload_dir), name="uploads")
+    video_dir = upload_dir.parent / "treatment_videos"
+    overlay_dir = upload_dir.parent / "overlays"
+
+    @app.get("/treatment-videos/{disease_key}.mp4")
+    async def treatment_video(disease_key: str):
+        path = await run_in_threadpool(get_or_create_treatment_video, video_dir, disease_key)
+        if path is None:
+            raise HTTPException(404, detail={"code": "video_not_found", "message": "No treatment video clip is available for this label."})
+        return FileResponse(path, media_type="video/mp4")
+
+    @app.get("/observations/{observation_id}/overlay.png")
+    async def observation_overlay(observation_id: str):
+        with connect(database_path) as db:
+            row = db.execute(
+                "SELECT id, image_path, disease, severity, analysis_status FROM observations WHERE id = ?",
+                (observation_id,),
+            ).fetchone()
+        if row is None or row["analysis_status"] != "completed" or row["severity"] is None:
+            raise HTTPException(404, detail={"code": "overlay_not_found", "message": "No lesion spot highlight is available for this observation."})
+        path = await run_in_threadpool(
+            get_or_create_lesion_overlay,
+            overlay_dir,
+            upload_dir,
+            row["id"],
+            row["image_path"],
+            row["disease"],
+        )
+        if path is None:
+            raise HTTPException(404, detail={"code": "overlay_not_found", "message": "Source image for lesion highlight could not be found."})
+        return FileResponse(path, media_type="image/png")
 
     def require_plant(plant_id: str):
         with connect(database_path) as db:
@@ -196,25 +296,54 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
             raise HTTPException(404, "Plant not found.")
         return dict(plant)
 
+    def available_crops() -> list[str]:
+        crops: set[str] = set()
+        if isinstance(predictor, TrainedTomatoPredictor):
+            if plant_verifier is not None:
+                crops.add('tomato')
+        elif predictor is not None:
+            crops.add('tomato')
+        if multicrop_predictor is not None and plant_verifier is not None:
+            crops.update(getattr(multicrop_predictor, 'supported_crops', ()))
+        return sorted(crops)
+
     @app.get("/health")
     def health():
         ready = isinstance(predictor, TrainedTomatoPredictor)
         screening_ready = plant_verifier is not None
-        severity_ready = ready and screening_ready and getattr(predictor, 'supports_severity', False)
-        return {"status": "ok", "prediction_mode": "real tomato model" if ready else "unavailable",
+        multi_ready = multicrop_predictor is not None and screening_ready
+        fruit_ready = fruit_predictor is not None and screening_ready
+        crops = available_crops()
+        fruits = sorted(getattr(fruit_predictor, 'supported_fruits', ())) if fruit_ready else []
+        severity_ready = screening_ready and (
+            (ready and getattr(predictor, 'supports_severity', False))
+            or (multi_ready and getattr(multicrop_predictor, 'supports_severity', False))
+        )
+        return {"status": "ok", "prediction_mode": "real tomato model" if ready else ("multi-crop model" if multi_ready else "unavailable"),
                 "is_mock": isinstance(predictor, MockPredictor),
+                "supported_crops": crops,
+                "supported_fruits": fruits,
+                "apple_analysis": 'apple' in crops,
+                "multi_crop_analysis": multi_ready,
+                "fruit_analysis": fruit_ready,
                 "capabilities": {"record_only": True, "technical_image_validation": True,
                                  "plant_content_screening": screening_ready,
                                  "tomato_analysis": ready and screening_ready,
                                  "severity_measurement": severity_ready, "health_progression": severity_ready},
-                "analysis_message": ("Tomato classification and experimental pixel severity measurement available. Scores and severity are uncalibrated; "
-                                     "plant content screening enabled; results remain uncertain." if ready and screening_ready else
-                                     "Tomato analysis unavailable because the tomato model or plant-content screening is unavailable. You can still save without analysis." if ready else
-                                     "Tomato analysis unavailable. You can still save without analysis.")}
+                "analysis_message": (
+                    f"Leaf analysis ({len(crops)} crops) and fruit screening ({len(fruits)} fruits: {', '.join(f.title() for f in fruits)}) available. Scores and leaf severity are uncalibrated; results remain uncertain."
+                    if (ready and screening_ready and multi_ready and fruit_ready) else
+                    f"Tomato and multi-crop leaf analysis available ({len(crops)} crops: {', '.join(c.title() for c in crops)}). Scores and tomato severity are uncalibrated; results remain uncertain."
+                    if (ready and screening_ready and multi_ready) else
+                    "Tomato classification and experimental pixel severity measurement available. Scores and severity are uncalibrated; plant content screening enabled; results remain uncertain."
+                    if ready and screening_ready else
+                    "Tomato analysis unavailable because the tomato model or plant-content screening is unavailable. You can still save without analysis."
+                    if ready else
+                    "Tomato analysis unavailable. You can still save without analysis.")}
 
     @app.get('/ready')
     def ready():
-        model_ready = isinstance(predictor, TrainedTomatoPredictor) and plant_verifier is not None
+        model_ready = (isinstance(predictor, TrainedTomatoPredictor) or multicrop_predictor is not None) and plant_verifier is not None
         try:
             with connect(database_path) as db:
                 db.execute('SELECT id FROM plants LIMIT 1')
@@ -285,10 +414,27 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
             return [dict(row) for row in db.execute(
                 "SELECT * FROM observations WHERE plant_id = ? ORDER BY COALESCE(observed_at, created_at), created_at, id", (plant_id,))]
 
+    @app.delete("/plants/{plant_id}/observations/{observation_id}")
+    def remove_observation(plant_id: str, observation_id: str):
+        try:
+            result = delete_observation(database_path, upload_dir, plant_id, observation_id)
+            safe_id = ''.join(ch for ch in observation_id if ch.isalnum() or ch in ('-', '_'))
+            if safe_id:
+                (overlay_dir / f'{safe_id}.png').unlink(missing_ok=True)
+            return result
+        except PlantNotFoundError as error:
+            raise HTTPException(404, detail={"code": "plant_not_found", "message": str(error)}) from None
+        except ObservationNotFoundError as error:
+            raise HTTPException(404, detail={"code": "observation_not_found", "message": str(error)}) from None
+
     @app.get('/plants/{plant_id}/progression')
     def plant_progression(plant_id: str, tracking_ref: Annotated[str | None, Query(max_length=100)] = None):
         ready = isinstance(predictor, TrainedTomatoPredictor)
-        severity_ready = ready and getattr(predictor, 'supports_severity', False)
+        multi_ready = multicrop_predictor is not None
+        severity_ready = (
+            (ready and getattr(predictor, 'supports_severity', False))
+            or (multi_ready and getattr(multicrop_predictor, 'supports_severity', False))
+        )
         active_policy = DEFAULT_PROGRESSION_POLICY if severity_ready else None
         return progression(
             observations(plant_id),
@@ -336,20 +482,28 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
                 return check_suitability(data)
         return await run_in_threadpool(check)
 
-    def predict_image(data: bytes) -> Prediction:
+    def predict_image(data: bytes, crop: str | None = None) -> tuple[Prediction, str | None]:
+        normalized = normalize_crop_label(crop)
         try:
             with inference_lock:
+                if normalized and normalized != 'tomato':
+                    if multicrop_predictor is None or normalized not in getattr(multicrop_predictor, 'supported_crops', ()):
+                        raise HTTPException(422, detail={"code": "unsupported_crop", "message":
+                            "Analysis supports tomato plants only. Select a plant known to be tomato, or save without analysis. The image screen does not identify species."})
+                    check_suitability(data)
+                    with stage('multicrop_inference'):
+                        return multicrop_predictor.predict(data, crop=normalized), getattr(multicrop_predictor, 'checkpoint_id', None)
                 if predictor is None:
                     raise HTTPException(503, detail={"code": "model_unavailable", "message":
                         "Tomato model is unavailable. No observation was saved. Refresh model status before retrying."})
                 if plant_verifier is not None or isinstance(predictor, TrainedTomatoPredictor):
                     check_suitability(data)
                 with stage('tomato_inference'):
-                    return predictor.predict(data)
+                    return predictor.predict(data), getattr(predictor, 'checkpoint_id', None)
         except PredictionUnavailableError as error:
             # Do not leak model paths/errors, substitute a mock, or persist a failed scan.
             raise HTTPException(503, detail={"code": "inference_failed", "message":
-                "Tomato inference failed. No observation was saved. Check backend logs, refresh model status and retry."}) from error
+                "Disease inference failed. No observation was saved. Check backend logs, refresh model status and retry."}) from error
 
     @app.post("/validate-image", response_model=ValidationResult)
     async def validate_image(image: Annotated[UploadFile, File()]):
@@ -357,11 +511,14 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
         return validation
 
     @app.post("/predict", response_model=Prediction)
-    async def predict(image: Annotated[UploadFile, File()]):
+    async def predict(image: Annotated[UploadFile, File()], crop: Annotated[str | None, Form()] = None):
         data, _ = await validated_image(image)
         # Suitability is assessed separately from technical file validation and
         # disease inference. Rejection/abstention never produces or saves a label.
-        return await run_in_threadpool(predict_image, data)
+        def run_predict():
+            result, _ = predict_image(data, crop=crop)
+            return result
+        return await run_in_threadpool(run_predict)
 
     @app.post('/plants/{plant_id}/records', response_model=Observation, status_code=201)
     async def add_record(
@@ -417,7 +574,12 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
         notes: Annotated[str | None, Form(max_length=2000)] = None,
     ):
         plant = require_plant(plant_id)
-        if (plant['crop_name'] or '').strip().lower() != 'tomato':
+        plant_crop = normalize_crop_label(plant['crop_name'])
+        supported = available_crops()
+        if not plant_crop or (plant_crop != 'tomato' and plant_crop not in supported):
+            if plant_crop == 'apple' and multicrop_predictor is None:
+                raise HTTPException(422, detail={"code": "unsupported_crop", "message":
+                    "Analysis supports tomato plants only right now because the multi-crop checkpoint (model/checkpoints/plant_diseases_38.pt) is not installed yet. Save this Apple leaf without analysis, or add plant_diseases_38.pt to enable Apple disease detection."})
             raise HTTPException(422, detail={"code": "unsupported_crop", "message":
                 "Analysis supports tomato plants only. Select a plant known to be tomato, or save without analysis. The image screen does not identify species."})
         soil_type = soil_type.strip() if soil_type is not None else None
@@ -433,9 +595,9 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
         data, _ = await validated_image(image)
         # Only image bytes cross the predictor boundary. Persistence handles replay before inference.
         def analysis():
-            result = predict_image(data)
+            result, used_checkpoint_id = predict_image(data, crop=plant_crop)
             return dict(**result.model_dump(exclude={'prediction_score'}),
-                        checkpoint_id=getattr(predictor, 'checkpoint_id', None))
+                        checkpoint_id=used_checkpoint_id)
         try:
             saved, replay = await run_in_threadpool(
                 save_record, database_path, upload_dir, plant_id, data,
@@ -446,6 +608,143 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
             response.status_code = 200
         event('observation_saved', replay=replay)
         return saved
+
+    @app.post("/quick-scan", response_model=QuickScanResult, status_code=201)
+    async def quick_scan(
+        response: Response,
+        image: Annotated[UploadFile, File()],
+        request_id: Annotated[str, Form(min_length=8, max_length=100, pattern=r'^[A-Za-z0-9_-]+$')],
+        crop: Annotated[str | None, Form(max_length=100)] = None,
+        scan_type: Annotated[Literal['auto', 'leaf', 'fruit'], Form()] = 'auto',
+        observed_at: Annotated[datetime | None, Form()] = None,
+        observed_timezone: Annotated[str | None, Form(max_length=100)] = None,
+        notes: Annotated[str | None, Form(max_length=2000)] = None,
+    ):
+        if observed_at is not None and (observed_at.tzinfo is None or observed_at > datetime.now(timezone.utc)):
+            raise HTTPException(422, 'Observation time must include a timezone and must not be in the future.')
+        fields = dict(
+            request_id=request_id,
+            observed_timezone=observed_timezone,
+            temperature=None,
+            humidity=None,
+            soil_type=None,
+            soil_condition=None,
+            observed_at=observed_at.astimezone(timezone.utc).isoformat() if observed_at else None,
+            tracking_ref=None,
+            notes=notes.strip() or None if notes else None,
+        )
+        data, _ = await validated_image(image)
+
+        requested_crop = normalize_crop_label(crop)
+        if requested_crop == 'auto':
+            requested_crop = ''
+
+        def run_auto_scan():
+            with connect(database_path) as db:
+                existing_obs = db.execute(
+                    'SELECT * FROM observations WHERE request_id = ? ORDER BY created_at, id LIMIT 1',
+                    (request_id,),
+                ).fetchone()
+                if existing_obs is not None:
+                    existing_plant = dict(db.execute('SELECT * FROM plants WHERE id = ?', (existing_obs['plant_id'],)).fetchone())
+                    return existing_plant, dict(existing_obs), normalize_crop_label(existing_plant.get('crop_name')) or 'tomato', False, True
+
+            with inference_lock:
+                supported_fruits = set(getattr(fruit_predictor, 'supported_fruits', ())) if fruit_predictor is not None else set()
+                if scan_type == 'fruit' and (fruit_predictor is None or (requested_crop and requested_crop not in supported_fruits)):
+                    raise HTTPException(422, detail={"code": "unsupported_crop", "message":
+                        "Fruit analysis is unavailable for the selected fruit. Try Leaf mode or select one of the supported fruits."})
+                if plant_verifier is not None or isinstance(predictor, TrainedTomatoPredictor):
+                    check_suitability(data)
+
+                detected_part = scan_type
+                if detected_part == 'auto':
+                    if fruit_predictor is not None and (not requested_crop or requested_crop in supported_fruits) and hasattr(plant_verifier, 'classify_part'):
+                        detected_part = plant_verifier.classify_part(data)
+                    else:
+                        detected_part = 'leaf'
+
+                if detected_part == 'fruit' and fruit_predictor is not None and (not requested_crop or requested_crop in supported_fruits):
+                    with stage('fruit_inference'):
+                        result = fruit_predictor.predict(data, crop=requested_crop or None)
+                    used_checkpoint_id = getattr(fruit_predictor, 'checkpoint_id', None)
+                    detected_crop = result.disease.split('_', 1)[1] if '_' in result.disease else (requested_crop or 'fruit')
+                    log_suffix = 'Fruit Log'
+                elif requested_crop and requested_crop != 'tomato':
+                    if multicrop_predictor is None or requested_crop not in getattr(multicrop_predictor, 'supported_crops', ()):
+                        raise HTTPException(422, detail={"code": "unsupported_crop", "message":
+                            f"Crop '{crop}' is not supported by the installed model checkpoints."})
+                    with stage('multicrop_inference'):
+                        result = multicrop_predictor.predict(data, crop=requested_crop)
+                    used_checkpoint_id = getattr(multicrop_predictor, 'checkpoint_id', None)
+                    detected_crop = requested_crop
+                    log_suffix = 'Field Log'
+                elif requested_crop == 'tomato' and predictor is not None:
+                    with stage('tomato_inference'):
+                        result = predictor.predict(data)
+                    used_checkpoint_id = getattr(predictor, 'checkpoint_id', None)
+                    detected_crop = 'tomato'
+                    log_suffix = 'Field Log'
+                elif multicrop_predictor is not None:
+                    with stage('multicrop_inference'):
+                        result = multicrop_predictor.predict(data, crop=requested_crop or None)
+                    used_checkpoint_id = getattr(multicrop_predictor, 'checkpoint_id', None)
+                    detected_crop = normalize_crop_label(result.disease.split('___', 1)[0]) if '___' in result.disease else 'tomato'
+                    if detected_crop == 'tomato' and isinstance(predictor, TrainedTomatoPredictor):
+                        with stage('tomato_inference'):
+                            result = predictor.predict(data)
+                        used_checkpoint_id = getattr(predictor, 'checkpoint_id', None)
+                    log_suffix = 'Field Log'
+                elif predictor is not None:
+                    with stage('tomato_inference'):
+                        result = predictor.predict(data)
+                    used_checkpoint_id = getattr(predictor, 'checkpoint_id', None)
+                    detected_crop = 'tomato'
+                    log_suffix = 'Field Log'
+                else:
+                    raise HTTPException(503, detail={"code": "model_unavailable", "message":
+                        "No plant disease model is available. Refresh model status before retrying."})
+
+            created_plant = False
+            with connect(database_path) as db:
+                db.execute('BEGIN IMMEDIATE')
+                plant_name = f"{detected_crop.title()} {log_suffix}"
+                plant_row = db.execute(
+                    'SELECT * FROM plants WHERE lower(crop_name) = ? AND name = ? ORDER BY created_at, id LIMIT 1',
+                    (detected_crop, plant_name),
+                ).fetchone()
+                if plant_row is None:
+                    created_plant = True
+                    plant_id = str(uuid4())
+                    created_at = now()
+                    db.execute(
+                        'INSERT INTO plants (id, name, created_at, crop_name) VALUES (?, ?, ?, ?)',
+                        (plant_id, plant_name, created_at, detected_crop),
+                    )
+                    plant_row = db.execute('SELECT * FROM plants WHERE id = ?', (plant_id,)).fetchone()
+                plant_dict = dict(plant_row)
+
+            def analysis():
+                return dict(**result.model_dump(exclude={'prediction_score'}), checkpoint_id=used_checkpoint_id)
+
+            saved, replay = save_record(
+                database_path, upload_dir, plant_dict['id'], data,
+                image_extension(data), fields, now(), analysis,
+            )
+            return plant_dict, saved, detected_crop, created_plant, replay
+
+        try:
+            plant_dict, saved, detected_crop, created_plant, replay = await run_in_threadpool(run_auto_scan)
+        except PredictionUnavailableError as error:
+            raise HTTPException(503, detail={"code": "inference_failed", "message":
+                "Disease inference failed. No observation was saved. Check backend logs, refresh model status and retry."}) from error
+        except RequestConflict as error:
+            raise HTTPException(409, str(error)) from error
+        if replay:
+            response.status_code = 200
+        event('quick_scan_saved', replay=replay, detected_crop=detected_crop, created_plant=created_plant)
+        return QuickScanResult(plant=Plant(**plant_dict), observation=Observation(**saved),
+                               detected_crop=detected_crop, created_plant=created_plant)
 
     return app
 
