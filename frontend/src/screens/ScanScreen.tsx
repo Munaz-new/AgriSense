@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { canAnalyzeCrop, isApple, isTomato } from '../recordState';
-import { Image, Platform, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Journal } from '../hooks/useJournal';
 import { API_URL, SoilCondition } from '../api';
 import { colors, s } from '../theme';
-import { Button, Field, Title, Badge } from '../components/UI';
+import { Button, Field, Badge } from '../components/UI';
 import { PlantPicker } from '../components/PlantPicker';
 import { Icon } from '../components/Icon';
 import { getAppStrings } from '../treatmentGuidance';
@@ -12,13 +12,10 @@ import { getAppStrings } from '../treatmentGuidance';
 export function ScanScreen({ j }: { j: Journal }) {
   const { width } = useWindowDimensions();
   const isPhone = width < 460;
+  const [cropOverrideOpen, setCropOverrideOpen] = useState(false);
   const strings = getAppStrings(j.language || 'en');
   return (
     <>
-      <Title
-        title={strings.scanTitle}
-        subtitle={strings.scanSubtitle}
-      />
 
       {j.draftAvailable && !j.image && (
         <View style={[s.card, { borderColor: '#CBE0D2', backgroundColor: '#F4F9F5' }]}>
@@ -108,39 +105,9 @@ export function ScanScreen({ j }: { j: Journal }) {
         )}
 
         {!j.image && (
-          <View
-            style={{
-              backgroundColor: '#F5F8F4',
-              borderRadius: 14,
-              padding: 12,
-              gap: 8,
-              borderWidth: 1,
-              borderColor: '#DCE6DC',
-            }}
-          >
-            <Text style={[s.eyebrow, { color: colors.green }]}>Photo tips for 95%+ accuracy</Text>
-            <View style={s.wrap}>
-              {[
-                '1 leaf or fruit close-up',
-                'Bright natural daylight',
-                'Tap Crop pill on tree branches',
-              ].map(tip => (
-                <View
-                  key={tip}
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    paddingHorizontal: 10,
-                    paddingVertical: 5,
-                    borderRadius: 9999,
-                    borderWidth: 1,
-                    borderColor: '#CBE0D2',
-                  }}
-                >
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: colors.green }}>{tip}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
+          <Text style={[s.muted, { textAlign: 'center' }]}>
+            Tip: Use a bright, clear close-up of a single leaf or fruit.
+          </Text>
         )}
 
         {!!j.photoMessage && (
@@ -198,23 +165,39 @@ export function ScanScreen({ j }: { j: Journal }) {
             )}
 
             {(j.health?.multi_crop_analysis || j.health?.fruit_analysis) && (
-              <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel="Optional crop hint for quick scan">
-                {['auto', ...(j.scanType === 'fruit' ? j.health?.supported_fruits || [] : j.health?.supported_crops || [])].map(
-                  crop => {
-                    const active = (j.quickCrop || 'auto') === crop;
-                    const label = crop === 'auto' ? 'Auto-detect' : crop.charAt(0).toUpperCase() + crop.slice(1);
-                    return (
-                      <Button
-                        key={crop}
-                        title={label}
-                        compact
-                        selected={active}
-                        secondary={!active}
-                        disabled={j.locked}
-                        onPress={() => j.setQuickCrop(crop)}
-                      />
-                    );
-                  },
+              <View style={{ gap: 8 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: Boolean(cropOverrideOpen || (j.quickCrop && j.quickCrop !== 'auto')) }}
+                  onPress={() => setCropOverrideOpen(!cropOverrideOpen)}
+                  style={{ alignSelf: 'flex-start', paddingVertical: 2 }}
+                >
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.green }}>
+                    {cropOverrideOpen || (j.quickCrop && j.quickCrop !== 'auto')
+                      ? '▾ Specify crop manually (Optional)'
+                      : '▸ Specify crop manually (Optional)'}
+                  </Text>
+                </Pressable>
+                {(cropOverrideOpen || (j.quickCrop && j.quickCrop !== 'auto')) && (
+                  <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel="Optional crop hint for quick scan">
+                    {['auto', ...(j.scanType === 'fruit' ? j.health?.supported_fruits || [] : j.health?.supported_crops || [])].map(
+                      crop => {
+                        const active = (j.quickCrop || 'auto') === crop;
+                        const label = crop === 'auto' ? 'Auto-detect' : crop.charAt(0).toUpperCase() + crop.slice(1);
+                        return (
+                          <Button
+                            key={crop}
+                            title={label}
+                            compact
+                            selected={active}
+                            secondary={!active}
+                            disabled={j.locked}
+                            onPress={() => j.setQuickCrop(crop)}
+                          />
+                        );
+                      },
+                    )}
+                  </View>
                 )}
               </View>
             )}
@@ -525,8 +508,8 @@ export function ScanScreen({ j }: { j: Journal }) {
               ? 'A recovery copy is kept on this browser. Restore it after reopening to check for a completed save.'
               : 'Keep this form open while checking history; native drafts are not retained after an app restart.'}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            <View style={{ flex: 1, minWidth: 180 }}>
+          <View style={{ flexDirection: isPhone ? 'column' : 'row', gap: 10 }}>
+            <View style={isPhone ? undefined : { flex: 1 }}>
               <Button
                 title="Check saved history"
                 secondary
@@ -534,7 +517,7 @@ export function ScanScreen({ j }: { j: Journal }) {
                 onPress={() => void j.openHistory('history')}
               />
             </View>
-            <View style={{ flex: 1, minWidth: 180 }}>
+            <View style={isPhone ? undefined : { flex: 1 }}>
               <Button
                 title="Discard this form after checking history"
                 secondary
@@ -547,31 +530,13 @@ export function ScanScreen({ j }: { j: Journal }) {
         </View>
       )}
 
-      <View style={[s.card, { backgroundColor: '#F5F7F4' }]}>
-        <Badge>
-          {j.health?.vision_ai_configured
-            ? 'Open-World Vision AI + BioCLIP active'
-            : j.health?.open_world_analysis
-              ? 'BioCLIP Open-World + Multi-crop active'
-              : j.health?.multi_crop_analysis
-                ? 'Multi-crop & Tomato models available'
-                : j.health?.capabilities.tomato_analysis
-                  ? 'Tomato model available'
-                  : 'Photo record · analysis unavailable'}
-        </Badge>
-        <Text style={s.notice}>
-          {j.health?.analysis_message || 'Connect to the backend to check analysis availability.'}
-        </Text>
+      <View style={{ paddingHorizontal: 4, gap: 4 }}>
         <View style={s.between}>
-          <Text style={s.muted}>Backend: {API_URL}</Text>
+          <Text style={[s.muted, { fontSize: 12 }]}>Backend: {API_URL}</Text>
+          <Pressable accessibilityRole="button" disabled={j.busy} onPress={() => void j.refresh()}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: colors.green }}>↻ Refresh status</Text>
+          </Pressable>
         </View>
-        <Button
-          title="Refresh connection and model status"
-          secondary
-          compact
-          disabled={j.busy}
-          onPress={() => void j.refresh()}
-        />
       </View>
     </>
   );

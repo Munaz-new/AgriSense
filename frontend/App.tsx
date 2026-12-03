@@ -24,6 +24,7 @@ export default function App() {
   const isWide = width >= 620;
   const isCompact = width < 430;
   const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [reclassifyOpen, setReclassifyOpen] = useState(false);
   const strings = getAppStrings(j.language);
   const activeLangItem = GUIDE_LANGUAGES.find(item => item.code === j.language) || GUIDE_LANGUAGES[0];
   useEffect(() => {
@@ -50,14 +51,11 @@ export default function App() {
       <SafeAreaView style={s.safe}>
         <StatusBar style="dark" />
         <View style={s.shell}>
-          <View style={[s.header, isWide && { paddingHorizontal: 24, paddingVertical: 14 }]}>
+          <View style={s.header}>
             <View style={s.brandMark}>
-              <Icon name="plants" size={20} color="#FFFFFF" active />
+              <Icon name="plants" size={18} color="#FFFFFF" active />
             </View>
-            <View style={{ gap: 1 }}>
-              <Text style={s.brand}>AgriSense</Text>
-              {!isCompact && <Text style={[s.eyebrow, { fontSize: 10 }]}>Plant journal</Text>}
-            </View>
+            <Text style={s.brand}>AgriSense</Text>
             <View style={s.flex} />
             <Pressable
               accessibilityRole="button"
@@ -69,8 +67,8 @@ export default function App() {
                   alignItems: 'center',
                   gap: 4,
                   backgroundColor: langMenuOpen ? colors.pale : '#F3F6F3',
-                  paddingHorizontal: isCompact ? 8 : 10,
-                  paddingVertical: 6,
+                  paddingHorizontal: 9,
+                  paddingVertical: 5,
                   borderRadius: 9999,
                   opacity: pressed ? 0.8 : 1,
                 },
@@ -84,10 +82,10 @@ export default function App() {
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 6,
+                gap: 5,
                 backgroundColor: online ? '#EAF5ED' : '#EEF2EE',
-                paddingHorizontal: 11,
-                paddingVertical: 6,
+                paddingHorizontal: 9,
+                paddingVertical: 5,
                 borderRadius: 9999,
               }}
             >
@@ -103,28 +101,6 @@ export default function App() {
                 {online ? 'AI Ready' : 'Offline'}
               </Text>
             </View>
-            {width >= 480 && j.screen !== 'scan' && (
-              <Pressable
-                accessibilityRole="button"
-                disabled={j.busy || !online}
-                onPress={() => j.startScan()}
-                style={({ pressed }) => [
-                  {
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    backgroundColor: colors.green,
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: 12,
-                    opacity: j.busy || !online ? 0.45 : pressed ? 0.85 : 1,
-                  },
-                ]}
-              >
-                <Icon name="scan" variant="dashboard" size={15} color="#FFF" />
-                <Text style={{ color: '#FFF', fontSize: 12.5, fontWeight: '700' }}>{strings.quickScanTop}</Text>
-              </Pressable>
-            )}
           </View>
 
           {langMenuOpen && (
@@ -225,27 +201,36 @@ export default function App() {
                 />
                 {j.hasLastScannedImage() && j.result.analysis_status === 'completed' && (
                   <View style={[s.card, { backgroundColor: '#FAFBF9', gap: 10 }]}>
-                    <Text style={s.label}>{strings.wrongCropLabel}</Text>
-                    <View style={s.wrap}>
-                      {[
-                        { label: 'Apple (Leaf)', mode: 'leaf' as const, crop: 'apple' },
-                        { label: 'Apple (Fruit)', mode: 'fruit' as const, crop: 'apple' },
-                        { label: 'Tomato (Leaf)', mode: 'leaf' as const, crop: 'tomato' },
-                        { label: 'Grape (Leaf)', mode: 'leaf' as const, crop: 'grape' },
-                        { label: 'Grape (Fruit)', mode: 'fruit' as const, crop: 'grape' },
-                        { label: 'Strawberry (Leaf)', mode: 'leaf' as const, crop: 'strawberry' },
-                        { label: 'Orange (Fruit)', mode: 'fruit' as const, crop: 'orange' },
-                      ].map(opt => (
-                        <Button
-                          key={`${opt.mode}:${opt.crop}`}
-                          title={opt.label}
-                          secondary
-                          compact
-                          disabled={j.busy}
-                          onPress={() => void j.reclassifyResult(opt.mode, opt.crop)}
-                        />
-                      ))}
-                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: reclassifyOpen }}
+                      onPress={() => setReclassifyOpen(!reclassifyOpen)}
+                      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                    >
+                      <Text style={s.label}>{reclassifyOpen ? `▾ ${strings.wrongCropLabel}` : `▸ ${strings.wrongCropLabel}`}</Text>
+                    </Pressable>
+                    {reclassifyOpen && (
+                      <View style={s.wrap}>
+                        {[
+                          { label: 'Apple (Leaf)', mode: 'leaf' as const, crop: 'apple' },
+                          { label: 'Apple (Fruit)', mode: 'fruit' as const, crop: 'apple' },
+                          { label: 'Tomato (Leaf)', mode: 'leaf' as const, crop: 'tomato' },
+                          { label: 'Grape (Leaf)', mode: 'leaf' as const, crop: 'grape' },
+                          { label: 'Grape (Fruit)', mode: 'fruit' as const, crop: 'grape' },
+                          { label: 'Strawberry (Leaf)', mode: 'leaf' as const, crop: 'strawberry' },
+                          { label: 'Orange (Fruit)', mode: 'fruit' as const, crop: 'orange' },
+                        ].map(opt => (
+                          <Button
+                            key={`${opt.mode}:${opt.crop}`}
+                            title={opt.label}
+                            secondary
+                            compact
+                            disabled={j.busy}
+                            onPress={() => void j.reclassifyResult(opt.mode, opt.crop)}
+                          />
+                        ))}
+                      </View>
+                    )}
                   </View>
                 )}
                 <DashboardTable

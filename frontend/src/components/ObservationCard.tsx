@@ -265,29 +265,27 @@ export function ObservationCard({
 
           <View
             style={{
-              backgroundColor: '#F6F8F5',
-              borderRadius: 16,
-              padding: 16,
-              gap: 8,
+              backgroundColor: '#FAFBF9',
+              borderRadius: 14,
+              padding: 12,
+              gap: 6,
             }}
           >
             <Text style={s.eyebrow}>Observation details</Text>
             <Text style={s.muted}>
               {o.observed_at ? `Observed ${date(o.observed_at)}` : 'Observation time not supplied'}
-              {'\n'}Saved {date(o.created_at)}
+              {' · '}Saved {date(o.created_at)}
+              {o.observed_timezone ? ` · ${o.observed_timezone}` : ''}
             </Text>
-            {o.observed_timezone && <Text style={s.muted}>Captured timezone: {o.observed_timezone}</Text>}
-            <Text style={s.muted}>Observation ID: {o.id}</Text>
-            <Text style={s.body}>
+            <Text style={s.muted}>
               {o.temperature === null ? 'Temperature not recorded' : `${o.temperature}°C`} ·{' '}
-              {o.humidity === null ? 'Humidity not recorded' : `${o.humidity}% humidity`}
-              {'\n'}
+              {o.humidity === null ? 'Humidity not recorded' : `${o.humidity}% humidity`} ·{' '}
               {o.soil_type ? `${o.soil_type} soil` : 'Soil type not recorded'} ·{' '}
               {o.soil_condition || 'Soil condition not recorded'}
             </Text>
             {o.tracking_ref && <Text style={s.body}>Leaf / site: {o.tracking_ref}</Text>}
             {o.notes && <Text style={s.body}>{o.notes}</Text>}
-            <Text style={s.muted}>Environment is user-entered context only.</Text>
+            <Text style={[s.muted, { fontSize: 11.5 }]}>ID: {o.id} · Environment is user-entered context only.</Text>
 
             {(o.predictor || o.checkpoint_id || o.severity_source) && (
               <View style={{ gap: 6, paddingTop: 4 }}>
