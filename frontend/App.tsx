@@ -84,15 +84,17 @@ function AgriSenseShell() {
               setLangMenuOpen(false);
             }}
             style={{
-              paddingHorizontal: 12,
-              paddingVertical: 6,
-              borderRadius: 10,
+              minHeight: 44,
+              justifyContent: 'center',
+              paddingHorizontal: 14,
+              paddingVertical: 8,
+              borderRadius: 12,
               borderWidth: 1,
               borderColor: active ? colors.green : colors.line,
               backgroundColor: active ? colors.greenBright : colors.pillBg,
             }}
           >
-            <Text style={{ fontSize: 12.5, fontWeight: '700', color: active ? '#FFFFFF' : colors.ink }}>
+            <Text style={{ fontSize: 13.5, fontWeight: '700', color: active ? '#FFFFFF' : colors.ink }}>
               {item.label}
             </Text>
           </Pressable>
@@ -107,7 +109,8 @@ function AgriSenseShell() {
       style={{ flex: 1 }}
       contentContainerStyle={[
         s.page,
-        isWide && { paddingHorizontal: isDesktop ? 36 : 26, paddingTop: 26, paddingBottom: 46, gap: 20 },
+        isWide && { paddingHorizontal: isDesktop ? 36 : 26, paddingTop: 26, paddingBottom: 40, gap: 20 },
+        !isDesktop && { paddingBottom: 24 },
         isDesktop && { maxWidth: 940, width: '100%', alignSelf: 'center' },
       ]}
       keyboardShouldPersistTaps="handled"
@@ -248,7 +251,7 @@ function AgriSenseShell() {
   );
 
   return (
-    <SafeAreaView style={s.safe}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={s.safe}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       {isDesktop ? (
         <View style={s.desktopShell}>
@@ -310,25 +313,26 @@ function AgriSenseShell() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Switch app language"
+              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
               onPress={() => setLangMenuOpen(!langMenuOpen)}
               style={({ pressed }) => [
                 {
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 4,
+                  gap: 5,
                   backgroundColor: langMenuOpen ? colors.pale : colors.pillBg,
                   borderWidth: 1,
-                  borderColor: colors.glassBorder,
-                  paddingHorizontal: 9,
-                  paddingVertical: 6,
+                  borderColor: colors.line,
+                  paddingHorizontal: 10,
+                  paddingVertical: 7,
                   borderRadius: 9999,
-                  minHeight: 34,
+                  minHeight: 38,
                   opacity: pressed ? 0.8 : 1,
                 },
               ]}
             >
-              <Icon name="globe" size={14} color={colors.ink} />
-              <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.ink }}>
+              <Icon name="globe" size={15} color={colors.ink} />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.ink }}>
                 {isCompact ? activeLangItem.code.toUpperCase() : activeLangItem.label}
               </Text>
             </Pressable>
@@ -340,10 +344,10 @@ function AgriSenseShell() {
                 backgroundColor: online ? colors.pale : colors.pillBg,
                 borderWidth: 1,
                 borderColor: colors.line,
-                paddingHorizontal: 9,
-                paddingVertical: 6,
+                paddingHorizontal: 10,
+                paddingVertical: 7,
                 borderRadius: 9999,
-                minHeight: 34,
+                minHeight: 38,
               }}
             >
               <View
@@ -351,10 +355,10 @@ function AgriSenseShell() {
                   width: 7,
                   height: 7,
                   borderRadius: 4,
-                  backgroundColor: online ? '#10B981' : colors.muted,
+                  backgroundColor: online ? '#22C55E' : colors.muted,
                 }}
               />
-              <Text style={{ fontSize: 11.5, fontWeight: '700', color: online ? colors.green : colors.muted }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: online ? colors.green : colors.muted }}>
                 {online ? (isCompact ? 'Ready' : 'AI Ready') : 'Offline'}
               </Text>
             </View>

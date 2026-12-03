@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Journal } from '../hooks/useJournal';
 import { colors as fallbackColors, s as fallbackStyles, type ThemePreference, useTheme } from '../theme';
 import { Title, Button, Field, BrandLogo } from '../components/UI';
-import { Icon } from '../components/Icon';
+import { BotanicalIllustration, Icon } from '../components/Icon';
 import { getAppStrings } from '../treatmentGuidance';
 
 const sections = [
@@ -55,18 +55,9 @@ export function MoreScreen({ j }: { j: Journal }) {
     <>
       <Title title="A little more" subtitle="Get to know your plant journal." />
       <View style={s.hero}>
-        <View
-          accessible={false}
-          style={{
-            position: 'absolute',
-            right: -36,
-            top: -40,
-            width: 160,
-            height: 160,
-            borderRadius: 80,
-            backgroundColor: 'rgba(110, 231, 183, 0.12)',
-          }}
-        />
+        <View accessible={false} style={{ position: 'absolute', right: -10, top: -6 }}>
+          {BotanicalIllustration ? <BotanicalIllustration color={colors.leaf || '#DAEDC5'} size={126} opacity={0.22} /> : null}
+        </View>
         <View
           style={{
             paddingHorizontal: 14,
@@ -124,7 +115,7 @@ export function MoreScreen({ j }: { j: Journal }) {
               accessibilityRole="button"
               accessibilityState={{ expanded: isOpen }}
               onPress={() => setOpen(isOpen ? null : title)}
-              style={[s.row, { minHeight: 46 }]}
+              style={[s.row, { minHeight: 54 }]}
             >
               <View style={s.flex}>
                 <Text style={s.heading}>{title}</Text>
@@ -132,10 +123,10 @@ export function MoreScreen({ j }: { j: Journal }) {
               </View>
               <View
                 style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 15,
-                  backgroundColor: isOpen ? (colors.pale || '#E3EFE7') : pillBg,
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  backgroundColor: isOpen ? (colors.pale || '#DAEDC5') : pillBg,
                   alignItems: 'center',
                   justifyContent: 'center',
                   transform: [{ rotate: isOpen ? '90deg' : '0deg' }],

@@ -33,27 +33,33 @@ export function AnimatedEntrance({
   delay?: number;
   style?: object;
 }) {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(10)).current;
+  const { reduceMotion } = useTheme();
+  const opacity = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const translateY = useRef(new Animated.Value(reduceMotion ? 0 : 8)).current;
 
   useEffect(() => {
+    if (reduceMotion) {
+      opacity.setValue(1);
+      translateY.setValue(0);
+      return;
+    }
     Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
-        duration: 240,
+        duration: 210,
         delay,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(translateY, {
         toValue: 0,
-        duration: 260,
+        duration: 230,
         delay,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start();
-  }, [delay, opacity, translateY]);
+  }, [delay, opacity, reduceMotion, translateY]);
 
   return (
     <Animated.View style={[{ opacity, transform: [{ translateY }] }, style]}>
@@ -94,14 +100,16 @@ export function ThemePillToggle({ compact = false, single = false }: { compact?:
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        accessibilityHint="Changes the app color theme between light and dark"
+        hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
         onPress={toggleDark}
         style={({ pressed }) => [
           {
-            width: 34,
-            height: 34,
-            borderRadius: 17,
+            width: 38,
+            height: 38,
+            borderRadius: 19,
             borderWidth: 1,
-            borderColor: palette.glassBorder,
+            borderColor: palette.line,
             backgroundColor: palette.pillBg,
             alignItems: 'center',
             justifyContent: 'center',
@@ -110,7 +118,7 @@ export function ThemePillToggle({ compact = false, single = false }: { compact?:
           },
         ]}
       >
-        <Icon name={isDark ? 'sun' : 'moon'} size={16} color={palette.ink} active />
+        <Icon name={isDark ? 'sun' : 'moon'} size={17} color={palette.ink} active />
       </Pressable>
     );
   }
@@ -124,7 +132,7 @@ export function ThemePillToggle({ compact = false, single = false }: { compact?:
         padding: 3,
         borderRadius: 999,
         borderWidth: 1,
-        borderColor: palette.glassBorder,
+        borderColor: palette.line,
         backgroundColor: palette.pillBg,
         gap: 2,
         ...getElevation1(isDark),
@@ -134,43 +142,47 @@ export function ThemePillToggle({ compact = false, single = false }: { compact?:
         accessibilityRole="button"
         accessibilityLabel="Switch to Dark Mode"
         accessibilityState={{ selected: isDark }}
+        hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
         onPress={() => setPreference('dark')}
         style={({ pressed }) => [
           {
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 4,
-            paddingHorizontal: compact ? 7 : 10,
-            paddingVertical: 5,
+            gap: 5,
+            minHeight: 36,
+            paddingHorizontal: compact ? 9 : 12,
+            paddingVertical: 6,
             borderRadius: 999,
             backgroundColor: isDark ? palette.glassStrong : 'transparent',
             opacity: pressed ? 0.8 : 1,
           },
         ]}
       >
-        <Icon name="moon" size={14} color={isDark ? palette.ink : palette.muted} active={isDark} />
-        {!compact && <Text style={{ fontSize: 12, fontWeight: '700', color: isDark ? palette.ink : palette.muted }}>Dark</Text>}
+        <Icon name="moon" size={15} color={isDark ? palette.ink : palette.muted} active={isDark} />
+        {!compact && <Text style={{ fontSize: 13, fontWeight: '700', color: isDark ? palette.ink : palette.muted }}>Dark</Text>}
       </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Switch to Light Mode"
         accessibilityState={{ selected: !isDark }}
+        hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
         onPress={() => setPreference('light')}
         style={({ pressed }) => [
           {
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 4,
-            paddingHorizontal: compact ? 7 : 10,
-            paddingVertical: 5,
+            gap: 5,
+            minHeight: 36,
+            paddingHorizontal: compact ? 9 : 12,
+            paddingVertical: 6,
             borderRadius: 999,
             backgroundColor: !isDark ? palette.glassStrong : 'transparent',
             opacity: pressed ? 0.8 : 1,
           },
         ]}
       >
-        <Icon name="sun" size={14} color={!isDark ? palette.ink : palette.muted} active={!isDark} />
-        {!compact && <Text style={{ fontSize: 12, fontWeight: '700', color: !isDark ? palette.ink : palette.muted }}>Light</Text>}
+        <Icon name="sun" size={15} color={!isDark ? palette.ink : palette.muted} active={!isDark} />
+        {!compact && <Text style={{ fontSize: 13, fontWeight: '700', color: !isDark ? palette.ink : palette.muted }}>Light</Text>}
       </Pressable>
     </View>
   );
@@ -197,12 +209,14 @@ export function Button({
   selected?: boolean;
   accessibilityLabel?: string;
 }) {
-  const { s, palette: colors, isDark } = useTheme();
+  const { s, palette: colors, isDark, reduceMotion } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel || title}
       accessibilityState={{ disabled, ...(selected === undefined ? {} : { selected }) }}
+      android_ripple={!disabled ? { color: secondary ? colors.pale : 'rgba(255,255,255,0.18)' } : undefined}
+      hitSlop={compact ? { top: 4, bottom: 4, left: 2, right: 2 } : undefined}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -214,16 +228,17 @@ export function Button({
           borderColor: colors.green,
           borderWidth: 1.5,
         },
-        selected && !secondary && { borderWidth: 1.5, borderColor: isDark ? '#6EE7B7' : colors.greenDark },
+        selected && !secondary && { borderWidth: 1.5, borderColor: isDark ? colors.leaf : colors.greenDark },
         disabled && s.disabled,
-        pressed && !disabled && { transform: [{ scale: 0.98 }], opacity: 0.9 },
+        pressed && !disabled && !reduceMotion && { transform: [{ scale: 0.985 }], opacity: 0.92 },
+        pressed && !disabled && reduceMotion && { opacity: 0.88 },
       ]}
     >
       {icon && (
         <Icon
           name={icon}
           variant={iconVariant}
-          size={compact ? 15 : 18}
+          size={compact ? 16 : 19}
           color={secondary ? (selected ? colors.green : colors.ink) : '#FFFFFF'}
         />
       )}
@@ -269,16 +284,16 @@ export function Field({
         placeholderTextColor={colors.tertiary}
         style={[
           s.input,
-          multiline && { minHeight: 96, textAlignVertical: 'top' },
+          multiline && { minHeight: 100, textAlignVertical: 'top' },
           focused && {
             borderColor: colors.green,
             borderWidth: 1.5,
-            backgroundColor: isDark ? 'rgba(0,0,0,0.45)' : colors.white,
+            backgroundColor: isDark ? '#0B1711' : colors.white,
             ...(Platform.OS === 'web'
               ? ({
                   boxShadow: isDark
-                    ? '0 0 0 3px rgba(52, 211, 153, 0.18)'
-                    : '0 0 0 3px rgba(23, 89, 62, 0.14)',
+                    ? '0 0 0 3px rgba(140, 224, 154, 0.20)'
+                    : '0 0 0 3px rgba(40, 102, 74, 0.16)',
                 } as object)
               : {}),
           },
@@ -338,11 +353,11 @@ export function Title({ title, subtitle }: { title: string; subtitle: string }) 
   const { width } = useWindowDimensions();
   const { s } = useTheme();
   return (
-    <View style={{ gap: 5 }}>
-      <Text accessibilityRole="header" style={[s.title, width < 420 && { fontSize: 25, lineHeight: 30 }]}>
+    <View style={{ gap: 6 }}>
+      <Text accessibilityRole="header" style={[s.title, width < 420 && { fontSize: 25, lineHeight: 31 }]}>
         {title}
       </Text>
-      <Text style={[s.muted, { fontSize: 14, lineHeight: 20 }]}>{subtitle}</Text>
+      <Text style={[s.muted, { fontSize: 14.5, lineHeight: 21 }]}>{subtitle}</Text>
     </View>
   );
 }
@@ -353,16 +368,16 @@ export function Empty({ title, children }: { title: string; children: string }) 
     <View style={[s.card, s.empty]}>
       <View
         style={{
-          width: 60,
-          height: 60,
-          borderRadius: 20,
+          width: 64,
+          height: 64,
+          borderRadius: 32,
           backgroundColor: colors.pale,
           borderWidth: 1,
-          borderColor: colors.glassBorder,
+          borderColor: colors.line,
           alignItems: 'center',
           justifyContent: 'center',
           marginBottom: 4,
-          ...getElevation2(isDark),
+          ...getElevation1(isDark),
         }}
       >
         <Icon name="plants" size={30} color={colors.green} active />

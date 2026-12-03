@@ -243,6 +243,210 @@ function renderVectorElements({
 }
 
 // Crisp vector icons on both Web (inline SVG) and Android/iOS (react-native-svg).
+export function BotanicalIllustration({
+  color = '#DAEDC5',
+  size = 112,
+  opacity = 0.24,
+}: {
+  color?: string;
+  size?: number;
+  opacity?: number;
+}) {
+  const SvgEl: React.ElementType = Platform.OS === 'web' ? 'svg' : NativeSvg;
+  const PathEl: React.ElementType = Platform.OS === 'web' ? 'path' : NativePath;
+
+  return (
+    <View
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: size, height: size, opacity }}
+    >
+      <SvgEl
+        width={size}
+        height={size}
+        viewBox="0 0 120 120"
+        fill="none"
+        {...(Platform.OS === 'web' ? { 'aria-hidden': true, style: { display: 'block' } } : {})}
+      >
+        <PathEl
+          d="M24 108C40 76 62 48 98 18"
+          stroke={color}
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        />
+        <PathEl
+          d="M54 64C34 59 24 41 28 22C47 26 62 42 54 64Z"
+          stroke={color}
+          strokeWidth="2.2"
+          fill={color}
+          fillOpacity="0.16"
+          strokeLinejoin="round"
+        />
+        <PathEl
+          d="M54 64C42 48 35 37 29 24"
+          stroke={color}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <PathEl
+          d="M68 50C88 49 102 62 103 82C84 82 69 70 68 50Z"
+          stroke={color}
+          strokeWidth="2.2"
+          fill={color}
+          fillOpacity="0.18"
+          strokeLinejoin="round"
+        />
+        <PathEl
+          d="M68 50C81 60 91 70 101 80"
+          stroke={color}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <PathEl
+          d="M78 34C72 22 79 11 93 9C96 22 89 33 78 34Z"
+          stroke={color}
+          strokeWidth="2"
+          fill={color}
+          fillOpacity="0.22"
+          strokeLinejoin="round"
+        />
+      </SvgEl>
+    </View>
+  );
+}
+
+export function ScanStepIllustration({
+  step,
+  forestColor = '#103D2B',
+  botanicalColor = '#28664A',
+  leafColor = '#DAEDC5',
+  cardColor = '#FFFFFF',
+  size = 64,
+}: {
+  step: 'photo' | 'results' | 'care';
+  forestColor?: string;
+  botanicalColor?: string;
+  leafColor?: string;
+  cardColor?: string;
+  size?: number;
+}) {
+  const SvgEl: React.ElementType = Platform.OS === 'web' ? 'svg' : NativeSvg;
+  const PathEl: React.ElementType = Platform.OS === 'web' ? 'path' : NativePath;
+  const CircleEl: React.ElementType = Platform.OS === 'web' ? 'circle' : NativeCircle;
+  const RectEl: React.ElementType = Platform.OS === 'web' ? 'rect' : NativeRect;
+
+  let artwork: React.ReactNode = null;
+
+  if (step === 'photo') {
+    artwork = (
+      <>
+        <CircleEl cx="32" cy="32" r="28" fill={leafColor} fillOpacity="0.68" />
+        {/* Viewfinder brackets */}
+        <PathEl
+          d="M17 24V19.5A2.5 2.5 0 0 1 19.5 17H24M40 17h4.5A2.5 2.5 0 0 1 47 19.5V24M47 40v4.5A2.5 2.5 0 0 1 44.5 47H40M24 47h-4.5A2.5 2.5 0 0 1 17 44.5V40"
+          stroke={forestColor}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        {/* Leaf inside viewfinder */}
+        <PathEl
+          d="M24 40C23.5 30 30 23.5 40 23C39.5 33.5 33 40 24 40Z"
+          fill={botanicalColor}
+          stroke={forestColor}
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <PathEl
+          d="M24 40C28.5 35.5 33 31 38 25"
+          stroke="#FFFFFF"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </>
+    );
+  } else if (step === 'results') {
+    artwork = (
+      <>
+        <CircleEl cx="32" cy="32" r="28" fill={leafColor} fillOpacity="0.68" />
+        {/* Clean diagnostic phone card */}
+        <RectEl
+          x="19"
+          y="14"
+          width="26"
+          height="36"
+          rx="5"
+          fill={cardColor}
+          stroke={forestColor}
+          strokeWidth="2"
+        />
+        <PathEl
+          d="M26 29C26 24.5 29.5 21 34 21C34 25.5 30.5 29 26 29Z"
+          fill={botanicalColor}
+          stroke={forestColor}
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+        <CircleEl cx="37" cy="21" r="2.2" fill={botanicalColor} />
+        <PathEl d="M24 35.5h16M24 40.5h11" stroke={forestColor} strokeWidth="2" strokeLinecap="round" />
+        <PathEl d="M24 44.5h14" stroke={botanicalColor} strokeOpacity="0.45" strokeWidth="2" strokeLinecap="round" />
+      </>
+    );
+  } else {
+    artwork = (
+      <>
+        <CircleEl cx="32" cy="32" r="28" fill={leafColor} fillOpacity="0.68" />
+        {/* Care bottle & check badge */}
+        <RectEl
+          x="21"
+          y="23"
+          width="19"
+          height="24"
+          rx="4"
+          fill={cardColor}
+          stroke={forestColor}
+          strokeWidth="2"
+        />
+        <RectEl
+          x="26"
+          y="17"
+          width="9"
+          height="6"
+          rx="2"
+          fill={botanicalColor}
+          stroke={forestColor}
+          strokeWidth="1.8"
+        />
+        <PathEl
+          d="M27.5 37.5C27.5 33.5 30.5 30.5 34.5 30.5C34.5 34.5 31.5 37.5 27.5 37.5Z"
+          fill={botanicalColor}
+        />
+        <CircleEl cx="43" cy="40" r="7.5" fill={forestColor} stroke={cardColor} strokeWidth="2" />
+        <PathEl d="M39.8 40.2l2.1 2.1 4.2-4.3" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    );
+  }
+
+  return (
+    <View
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <SvgEl
+        width={size}
+        height={size}
+        viewBox="0 0 64 64"
+        fill="none"
+        {...(Platform.OS === 'web' ? { 'aria-hidden': true, style: { display: 'block' } } : {})}
+      >
+        {artwork}
+      </SvgEl>
+    </View>
+  );
+}
+
 export function Icon({
   name,
   color = colors.green,

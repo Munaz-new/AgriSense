@@ -2,7 +2,7 @@
   "expo": {
     "name": "AgriSense",
     "slug": "agrisense",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "icon": "./assets/agrisense-icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.munaz.agrisense",
-      "versionCode": 6,
+      "versionCode": 7,
       "permissions": [
         "android.permission.CAMERA"
       ],

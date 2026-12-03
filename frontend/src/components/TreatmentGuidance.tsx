@@ -126,12 +126,13 @@ export function TreatmentGuidance({
             style={({ pressed }) => [
               {
                 flexDirection: 'row',
-                alignItems: 'flex-start',
+                alignItems: 'center',
                 gap: 12,
+                minHeight: 54,
                 backgroundColor: done ? (colors.pale || '#E7F2E9') : strongSurface,
-                borderRadius: 12,
+                borderRadius: 14,
                 paddingHorizontal: 14,
-                paddingVertical: 12,
+                paddingVertical: 14,
                 borderWidth: 1,
                 borderColor: done ? colors.green : borderLine,
                 opacity: pressed ? 0.85 : 1,
@@ -211,8 +212,9 @@ export function TreatmentGuidance({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 8,
-                paddingHorizontal: 14,
-                paddingVertical: 9,
+                minHeight: 48,
+                paddingHorizontal: 16,
+                paddingVertical: 10,
                 borderRadius: 999,
                 borderWidth: 1,
                 borderColor: speaking ? (colors.amberBorder || '#F3D2A2') : 'rgba(255,255,255,0.2)',
@@ -221,8 +223,8 @@ export function TreatmentGuidance({
               },
             ]}
           >
-            <Icon name={speaking ? 'stop' : 'speaker'} size={16} color="#FFFFFF" active />
-            <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>
+            <Icon name={speaking ? 'stop' : 'speaker'} size={17} color="#FFFFFF" active />
+            <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>
               {speaking ? localized.stopLabel : localized.listenLabel}
             </Text>
           </Pressable>
@@ -252,8 +254,10 @@ export function TreatmentGuidance({
                 }}
                 style={({ pressed }) => [
                   {
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
+                    minHeight: 44,
+                    justifyContent: 'center',
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
                     borderRadius: 999,
                     borderWidth: 1,
                     borderColor: active ? colors.green : borderLine,
@@ -262,7 +266,7 @@ export function TreatmentGuidance({
                   },
                 ]}
               >
-                <Text style={{ fontSize: 12.5, fontWeight: '700', color: active ? '#FFFFFF' : colors.ink }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: active ? '#FFFFFF' : colors.ink }}>
                   {item.label}
                 </Text>
               </Pressable>

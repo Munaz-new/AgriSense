@@ -3,10 +3,9 @@ import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Journal } from '../hooks/useJournal';
 import { colors as fallbackColors, s as fallbackStyles, useTheme } from '../theme';
 import { Button } from '../components/UI';
-import { Icon } from '../components/Icon';
+import { Icon, ScanStepIllustration } from '../components/Icon';
 import { ObservationCard } from '../components/ObservationCard';
 import { followUpCareReminder } from '../recordState';
-import { getAppStrings } from '../treatmentGuidance';
 
 export function HomeScreen({ j }: { j: Journal }) {
   const { width } = useWindowDimensions();
@@ -14,8 +13,8 @@ export function HomeScreen({ j }: { j: Journal }) {
   const theme = useTheme?.();
   const colors = theme?.palette || fallbackColors;
   const s = theme?.s || fallbackStyles;
+  const isDark = theme?.isDark || false;
 
-  const strings = getAppStrings(j.language || 'en');
   const all = Object.values(j.records)
     .flat()
     .sort((a, b) => (b.observed_at || b.created_at).localeCompare(a.observed_at || a.created_at));
@@ -23,81 +22,180 @@ export function HomeScreen({ j }: { j: Journal }) {
   const online = Boolean(j.health?.capabilities.record_only);
 
   const cardSurface = colors.cardSurface || '#FFFFFF';
-  const borderLine = colors.line || 'rgba(19, 32, 25, 0.08)';
-  const glassBorder = colors.glassBorder || borderLine;
+  const borderLine = colors.line || 'rgba(16, 61, 43, 0.10)';
+  const forestColor = isDark ? colors.green : (colors.forest || '#103D2B');
+  const botanicalColor = isDark ? '#469E73' : (colors.botanical || '#28664A');
+  const leafColor = colors.pale || colors.leaf || '#DAEDC5';
+  const stepCardFill = colors.glassStrong || '#FFFFFF';
 
   return (
     <>
-      <View style={s.hero}>
-        <View
-          accessible={false}
-          style={{
-            position: 'absolute',
-            right: -40,
-            top: -50,
-            width: 190,
-            height: 190,
-            borderRadius: 95,
-            backgroundColor: 'rgba(110, 231, 183, 0.12)',
-          }}
-        />
-        <Text style={s.heroTitle}>{strings.heroHeadline}</Text>
-        <Text style={s.heroBody}>
-          Take or upload a plant leaf or fruit photo for instant disease detection, animated care video clips, and treatment steps.
-        </Text>
-        <View style={{ paddingTop: 4, alignSelf: 'flex-start' }}>
-          <Button
-            title={strings.scanPlantBtn}
-            icon="scan"
-            iconVariant="dashboard"
-            secondary
-            disabled={j.busy || !online}
-            onPress={() => j.startScan()}
-          />
+      <View style={[s.card, { padding: 18, gap: 16 }]}>
+        <View style={{ gap: 3 }}>
+          <Text accessibilityRole="header" style={s.heading}>
+            Heal your plant
+          </Text>
+          <Text style={s.muted}>Check leaves or fruit in three quick steps</Text>
         </View>
+
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: 4,
+            paddingVertical: 4,
+          }}
+        >
+          <View style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+            {ScanStepIllustration ? (
+              <ScanStepIllustration
+                step="photo"
+                forestColor={forestColor}
+                botanicalColor={botanicalColor}
+                leafColor={leafColor}
+                cardColor={stepCardFill}
+                size={60}
+              />
+            ) : null}
+            <Text style={[s.label, { fontSize: 13, lineHeight: 17, textAlign: 'center' }]}>Take a photo</Text>
+          </View>
+
+          <View style={{ paddingTop: 22, opacity: 0.55 }}>
+            <Icon name="arrow" size={16} color={colors.muted} />
+          </View>
+
+          <View style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+            {ScanStepIllustration ? (
+              <ScanStepIllustration
+                step="results"
+                forestColor={forestColor}
+                botanicalColor={botanicalColor}
+                leafColor={leafColor}
+                cardColor={stepCardFill}
+                size={60}
+              />
+            ) : null}
+            <Text style={[s.label, { fontSize: 13, lineHeight: 17, textAlign: 'center' }]}>See results</Text>
+          </View>
+
+          <View style={{ paddingTop: 22, opacity: 0.55 }}>
+            <Icon name="arrow" size={16} color={colors.muted} />
+          </View>
+
+          <View style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+            {ScanStepIllustration ? (
+              <ScanStepIllustration
+                step="care"
+                forestColor={forestColor}
+                botanicalColor={botanicalColor}
+                leafColor={leafColor}
+                cardColor={stepCardFill}
+                size={60}
+              />
+            ) : null}
+            <Text style={[s.label, { fontSize: 13, lineHeight: 17, textAlign: 'center' }]}>Get care guidance</Text>
+          </View>
+        </View>
+
+        <Button
+          title="Take a photo"
+          accessibilityLabel="Take a photo to scan a plant"
+          icon="scan"
+          iconVariant="dashboard"
+          disabled={j.busy || !online}
+          onPress={() => j.startScan()}
+        />
       </View>
 
-      <View
-        style={[
-          s.card,
-          {
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingVertical: 14,
-            paddingHorizontal: 16,
-            gap: 12,
-          },
-        ]}
-      >
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => j.navigate('plants')}
-          style={{ flex: 1, alignItems: 'center', gap: 2 }}
-        >
-          <Text style={{ fontSize: 22, fontWeight: '700', color: colors.ink }}>{j.plants.length}</Text>
-          <Text style={s.muted}>My Plants</Text>
-        </Pressable>
-        <View style={{ width: 1, height: 30, backgroundColor: borderLine }} />
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => (j.selected ? void j.openHistory('history') : j.navigate('plants'))}
-          style={{ flex: 1, alignItems: 'center', gap: 2 }}
-        >
-          <Text style={{ fontSize: 22, fontWeight: '700', color: colors.ink }}>{all.length}</Text>
-          <Text style={s.muted}>Saved Scans</Text>
-        </Pressable>
+      <View style={[s.card, { padding: 16, gap: 14 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`My Plants: ${j.plants.length}`}
+            onPress={() => j.navigate('plants')}
+            style={({ pressed }) => [
+              {
+                flex: 1,
+                minHeight: 68,
+                justifyContent: 'center',
+                alignItems: 'center',
+                borderRadius: 14,
+                backgroundColor: colors.surfaceSoft || '#EDF3E7',
+                paddingVertical: 10,
+                paddingHorizontal: 12,
+                gap: 2,
+                opacity: pressed ? 0.85 : 1,
+              },
+            ]}
+          >
+            <Text style={{ fontSize: 25, fontWeight: '800', color: colors.ink }}>{j.plants.length}</Text>
+            <Text style={[s.muted, { fontWeight: '600' }]}>My Plants</Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Saved Scans: ${all.length}`}
+            onPress={() => (j.selected ? void j.openHistory('history') : j.navigate('plants'))}
+            style={({ pressed }) => [
+              {
+                flex: 1,
+                minHeight: 68,
+                justifyContent: 'center',
+                alignItems: 'center',
+                borderRadius: 14,
+                backgroundColor: colors.surfaceSoft || '#EDF3E7',
+                paddingVertical: 10,
+                paddingHorizontal: 12,
+                gap: 2,
+                opacity: pressed ? 0.85 : 1,
+              },
+            ]}
+          >
+            <Text style={{ fontSize: 25, fontWeight: '800', color: colors.ink }}>{all.length}</Text>
+            <Text style={[s.muted, { fontWeight: '600' }]}>Saved Scans</Text>
+          </Pressable>
+        </View>
+
         {j.selected && (
           <>
-            <View style={{ width: 1, height: 30, backgroundColor: borderLine }} />
+            <View style={s.divider} />
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={`Open Health Dashboard for ${j.selected.name}`}
               onPress={() => void j.openHistory('dashboard')}
-              style={{ flex: 1.25, alignItems: 'center', gap: 2 }}
+              style={({ pressed }) => [
+                {
+                  minHeight: 48,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  paddingHorizontal: 4,
+                  opacity: pressed ? 0.82 : 1,
+                },
+              ]}
             >
-              <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '700', color: colors.green }}>
-                {j.selected.name}
-              </Text>
-              <Text style={s.muted}>Dashboard →</Text>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text style={s.eyebrow}>Active garden plant</Text>
+                <Text style={[s.heading, { fontSize: 16.5 }]} numberOfLines={2}>
+                  {j.selected.name}
+                </Text>
+              </View>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 999,
+                  backgroundColor: colors.pale || '#DAEDC5',
+                }}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '700', color: colors.green }}>Dashboard</Text>
+                <Icon name="arrow" size={14} color={colors.green} />
+              </View>
             </Pressable>
           </>
         )}
@@ -106,15 +204,15 @@ export function HomeScreen({ j }: { j: Journal }) {
       {reminder?.due && (
         <View
           style={{
-            backgroundColor: colors.amberPaper || '#FEF4E6',
-            borderRadius: 16,
-            padding: 15,
-            gap: 8,
+            backgroundColor: colors.amberPaper || '#FDF3E3',
+            borderRadius: 18,
+            padding: 16,
+            gap: 10,
             borderWidth: 1,
-            borderColor: colors.amberBorder || '#F5D5A6',
+            borderColor: colors.amberBorder || '#EFC98E',
           }}
         >
-          <Text style={[s.eyebrow, { color: colors.amber || '#9A5B13' }]}>Follow-up check due</Text>
+          <Text style={[s.eyebrow, { color: colors.amber || '#8C4E08' }]}>Follow-up check due</Text>
           <Text style={s.body}>{reminder.message}</Text>
           <View style={{ alignSelf: 'flex-start' }}>
             <Button
@@ -131,8 +229,15 @@ export function HomeScreen({ j }: { j: Journal }) {
         <View style={s.between}>
           <Text style={s.heading}>Recent scans</Text>
           {j.selected && all.length > 0 && (
-            <Pressable accessibilityRole="button" onPress={() => void j.openHistory('history')}>
-              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.green }}>See all →</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="See all observation history"
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              onPress={() => void j.openHistory('history')}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, justifyContent: 'center' }}
+            >
+              <Text style={{ fontSize: 14, fontWeight: '700', color: colors.green }}>See all</Text>
+              <Icon name="arrow" size={14} color={colors.green} />
             </Pressable>
           )}
         </View>
@@ -148,8 +253,8 @@ export function HomeScreen({ j }: { j: Journal }) {
           ))}
         </View>
         {!all.length && (
-          <View style={[s.card, { backgroundColor: cardSurface, borderColor: glassBorder }]}>
-            <Text style={s.muted}>No plant scans yet. Tap Scan Plant above to check your first leaf or fruit.</Text>
+          <View style={[s.card, { backgroundColor: cardSurface, borderColor: borderLine }]}>
+            <Text style={s.body}>No plant scans yet. Tap Take a photo above to check your first leaf or fruit.</Text>
           </View>
         )}
       </View>
@@ -159,11 +264,12 @@ export function HomeScreen({ j }: { j: Journal }) {
         <Pressable
           accessibilityRole="button"
           disabled={j.busy}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={() => void j.refresh()}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 }}
         >
-          <Icon name="refresh" size={14} color={colors.green} />
-          <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.green }}>Refresh connection</Text>
+          <Icon name="refresh" size={15} color={colors.green} />
+          <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.green }}>Refresh connection</Text>
         </Pressable>
       </View>
     </>

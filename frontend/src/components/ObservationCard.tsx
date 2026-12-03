@@ -122,13 +122,15 @@ export function ObservationCard({
               accessibilityState={{ selected: !showOverlay }}
               onPress={() => setShowOverlay(false)}
               style={{
-                paddingHorizontal: 13,
-                paddingVertical: 6,
+                minHeight: 42,
+                justifyContent: 'center',
+                paddingHorizontal: 14,
+                paddingVertical: 8,
                 borderRadius: 999,
                 backgroundColor: !showOverlay ? strongSurface : 'transparent',
               }}
             >
-              <Text style={{ fontSize: 12.5, fontWeight: '700', color: !showOverlay ? colors.ink : colors.muted }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: !showOverlay ? colors.ink : colors.muted }}>
                 Original Photo
               </Text>
             </Pressable>
@@ -137,13 +139,15 @@ export function ObservationCard({
               accessibilityState={{ selected: showOverlay }}
               onPress={() => setShowOverlay(true)}
               style={{
-                paddingHorizontal: 13,
-                paddingVertical: 6,
+                minHeight: 42,
+                justifyContent: 'center',
+                paddingHorizontal: 14,
+                paddingVertical: 8,
                 borderRadius: 999,
                 backgroundColor: showOverlay ? (colors.greenBright || colors.green) : 'transparent',
               }}
             >
-              <Text style={{ fontSize: 12.5, fontWeight: '700', color: showOverlay ? '#FFFFFF' : colors.green }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: showOverlay ? '#FFFFFF' : colors.green }}>
                 AI Spot Highlight
               </Text>
             </Pressable>
@@ -256,8 +260,8 @@ export function ObservationCard({
   );
 
   return (
-    <View style={s.card}>
-      <View style={s.row}>
+    <View style={[s.card, compact && { padding: 14, gap: 10 }]}>
+      <View style={[s.row, { alignItems: compact ? 'flex-start' : 'center', gap: 12 }]}>
         {compact && (
           <Image
             accessibilityLabel="Recorded plant photo"
@@ -265,14 +269,16 @@ export function ObservationCard({
             style={s.thumbnail}
           />
         )}
-        <View style={[s.flex, { gap: 4 }]}>
-          <Text style={s.heading}>{plant?.name || 'Plant observation'}</Text>
-          <Text style={s.muted}>
+        <View style={[s.flex, { gap: 3 }]}>
+          <Text style={[s.heading, compact && { fontSize: 16, lineHeight: 21 }]} numberOfLines={2}>
+            {plant?.name || 'Plant observation'}
+          </Text>
+          <Text style={[s.muted, compact && { fontSize: 12.5, lineHeight: 18 }]}>
             {plant?.crop_name || 'Crop not recorded'} · {date(o.observed_at || o.created_at)}
             {!o.observed_at ? ' · saved' : ''}
           </Text>
           {compact && o.analysis_status === 'completed' && (
-            <Text style={{ fontSize: 13, fontWeight: '700', color: isHealthy ? colors.green : colors.amber || '#9A5B13' }}>
+            <Text style={{ fontSize: 13.5, fontWeight: '700', color: isHealthy ? colors.green : colors.amber || '#9A5B13', paddingTop: 2 }}>
               {labels.disease}
               {hasConfidence ? ` · ${Number(o.confidence!.toFixed(1))}%` : ''}
             </Text>
@@ -281,9 +287,11 @@ export function ObservationCard({
       </View>
 
       {compact && (
-        <Badge tone={o.analysis_status === 'completed' ? (isHealthy ? 'green' : 'amber') : 'neutral'}>
-          {statusLabel}
-        </Badge>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Badge tone={o.analysis_status === 'completed' ? (isHealthy ? 'green' : 'amber') : 'neutral'}>
+            {statusLabel}
+          </Badge>
+        </View>
       )}
 
       {!compact && (
@@ -358,12 +366,12 @@ export function ObservationCard({
                   accessibilityRole="button"
                   accessibilityState={{ expanded: showAiMeta }}
                   onPress={() => setShowAiMeta(!showAiMeta)}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 4 }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 48, paddingVertical: 6 }}
                 >
                   <View style={{ transform: [{ rotate: showAiMeta ? '90deg' : '0deg' }] }}>
-                    <Icon name="arrow" size={13} color={colors.green} />
+                    <Icon name="arrow" size={14} color={colors.green} />
                   </View>
-                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.green }}>
+                  <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.green }}>
                     {showAiMeta ? 'Hide AI technical provenance' : 'Show AI technical provenance'}
                   </Text>
                 </Pressable>
@@ -399,16 +407,16 @@ export function ObservationCard({
           onPress={onDelete}
           style={({ pressed }) => [
             {
-              minHeight: 42,
+              minHeight: 48,
               alignSelf: 'flex-start',
-              paddingHorizontal: 14,
+              paddingHorizontal: 16,
               borderRadius: 9999,
               borderWidth: 1,
               borderColor: colors.errorBorder || '#E4C9C6',
               backgroundColor: colors.errorPaper || (isDark ? 'rgba(239,68,68,0.16)' : '#FFF7F6'),
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 7,
+              gap: 8,
               opacity: deleteDisabled || pressed ? 0.7 : 1,
             },
           ]}

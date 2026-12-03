@@ -266,9 +266,9 @@ export function PlantsScreen({ j }: { j: Journal }) {
                 }}
                 style={({ pressed }) => [
                   {
-                    minHeight: 34,
-                    paddingHorizontal: 12,
-                    borderRadius: 10,
+                    minHeight: 44,
+                    paddingHorizontal: 14,
+                    borderRadius: 12,
                     borderWidth: 1,
                     borderColor: colors.errorBorder || 'rgba(166,58,50,0.2)',
                     backgroundColor: colors.errorPaper || '#FDF4F3',

@@ -1,9 +1,10 @@
-import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from '../components/Icon';
 import { BrandLogo, ThemePillToggle } from '../components/UI';
 import { getAppStrings, GUIDE_LANGUAGES, type GuideLanguage } from '../treatmentGuidance';
-import { getElevation1, getElevation2, getElevation3, useTheme } from '../theme';
+import { getElevation1, getElevation2, useTheme } from '../theme';
 
 export type Screen = 'home' | 'plants' | 'scan' | 'history' | 'more' | 'result' | 'dashboard';
 
@@ -14,6 +15,59 @@ const tabs: { screen: Screen; key: 'navHome' | 'navPlants' | 'navScan' | 'navHis
   { screen: 'history', key: 'navHistory', icon: 'history' },
   { screen: 'more', key: 'navMore', icon: 'more' },
 ];
+
+function triggerGentleSelectionFeedback() {
+  if (Platform.OS === 'web') return;
+  try {
+    // Optional: only fires if expo-haptics is ever bundled; never requires extra permissions.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const haptics = require('expo-haptics') as { selectionAsync?: () => Promise<void> } | undefined;
+    void haptics?.selectionAsync?.();
+  } catch {
+    // Gracefully no-op when optional module isn't installed
+  }
+}
+
+function NavPillIcon({
+  icon,
+  isActive,
+  color,
+  pillBg,
+  reduceMotion,
+}: {
+  icon: IconName;
+  isActive: boolean;
+  color: string;
+  pillBg: string;
+  reduceMotion: boolean;
+}) {
+  const scale = useRef(new Animated.Value(isActive ? 1 : 0.92)).current;
+
+  useEffect(() => {
+    if (reduceMotion) {
+      scale.setValue(1);
+      return;
+    }
+    Animated.spring(scale, {
+      toValue: isActive ? 1 : 0.94,
+      friction: 7,
+      tension: 120,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  }, [isActive, reduceMotion, scale]);
+
+  return (
+    <Animated.View
+      style={[
+        styles.iconCircle,
+        { transform: [{ scale }] },
+        isActive && { backgroundColor: pillBg },
+      ]}
+    >
+      <Icon name={icon} variant="default" active={isActive} size={21} color={color} />
+    </Animated.View>
+  );
+}
 
 export function BottomNav({
   screen,
@@ -26,112 +80,105 @@ export function BottomNav({
   busy: boolean;
   language?: GuideLanguage;
 }) {
-  const { palette, isDark } = useTheme();
+  const { palette, isDark, reduceMotion } = useTheme();
+  const insets = useSafeAreaInsets();
   const active = screen === 'result' ? 'scan' : screen === 'dashboard' ? 'history' : screen;
   const labels = getAppStrings(language);
+  const bottomPad = Math.max(insets?.bottom || 0, 8);
 
   const barShadow = Platform.select({
     web: {
-      boxShadow: isDark ? '0 -8px 32px rgba(0, 0, 0, 0.45)' : '0 -8px 28px rgba(15, 36, 25, 0.06)',
-      backdropFilter: 'blur(22px)',
+      boxShadow: isDark ? '0 -6px 24px rgba(0, 0, 0, 0.36)' : '0 -6px 22px rgba(16, 61, 43, 0.06)',
+      backdropFilter: 'blur(20px)',
     } as object,
-    ios: { shadowColor: '#122C1E', shadowOpacity: isDark ? 0.35 : 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: -4 } },
-    android: { elevation: 8 },
-    default: {},
-  });
-
-  const scanShadow = Platform.select({
-    web: {
-      backgroundImage: isDark
-        ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)'
-        : 'linear-gradient(135deg, #1F704E 0%, #124932 100%)',
-      boxShadow: isDark ? '0 8px 24px rgba(16, 185, 129, 0.36)' : '0 8px 20px rgba(23, 89, 62, 0.32)',
-    } as object,
-    ios: { shadowColor: '#1B5E42', shadowOpacity: 0.34, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
+    ios: {
+      shadowColor: '#103D2B',
+      shadowOpacity: isDark ? 0.32 : 0.07,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: -4 },
+    },
     android: { elevation: 6 },
     default: {},
   });
 
   return (
     <View
-      accessibilityRole="tablist"
-      style={[
-        styles.bar,
-        {
-          borderColor: palette.line,
-          backgroundColor: palette.navBg,
-        },
-        barShadow,
-      ]}
+      style={{
+        backgroundColor: 'transparent',
+        paddingHorizontal: 8,
+        paddingBottom: bottomPad,
+        paddingTop: 4,
+      }}
     >
-      {tabs.map(tab => {
-        const isActive = active === tab.screen;
-        const isScan = tab.screen === 'scan';
-        const label = labels[tab.key];
-        return (
-          <Pressable
-            key={tab.screen}
-            accessibilityRole="tab"
-            accessibilityLabel={label}
-            accessibilityState={{ selected: isActive, disabled: busy }}
-            disabled={busy}
-            onPress={() => onNavigate(tab.screen)}
-            style={({ pressed }) => [
-              styles.tab,
-              pressed && !busy && { opacity: 0.8, transform: [{ scale: 0.96 }] },
-            ]}
-          >
-            {isScan ? (
-              <View
-                style={[
-                  styles.scanHalo,
-                  { backgroundColor: isDark ? 'rgba(52, 211, 153, 0.16)' : 'rgba(255, 255, 255, 0.96)' },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.scan,
-                    { backgroundColor: palette.greenBright, borderColor: palette.glassBorder, borderWidth: 1 },
-                    isActive && { borderColor: isDark ? '#6EE7B7' : '#FFFFFF', borderWidth: 2 },
-                    scanShadow,
-                  ]}
-                >
-                  <Icon name={tab.icon} variant="dashboard" active size={23} color="#FFFFFF" />
-                </View>
-              </View>
-            ) : (
-              <View style={[styles.icon, isActive && { backgroundColor: palette.pale }]}>
-                <Icon
-                  name={tab.icon}
-                  variant="default"
-                  active={isActive}
-                  size={21}
-                  color={isActive ? palette.green : palette.muted}
-                />
-              </View>
-            )}
-            <Text
-              style={[
-                styles.label,
-                { color: isScan ? palette.green : isActive ? palette.green : palette.muted },
-                isActive && { fontWeight: '800' },
+      <View
+        accessibilityRole="tablist"
+        style={[
+          styles.bar,
+          {
+            borderColor: palette.line,
+            backgroundColor: palette.navBg,
+          },
+          barShadow,
+        ]}
+      >
+        {tabs.map(tab => {
+          const isActive = active === tab.screen;
+          const isScan = tab.screen === 'scan';
+          const label = labels[tab.key];
+          return (
+            <Pressable
+              key={tab.screen}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: isActive, disabled: busy }}
+              android_ripple={!busy ? { color: palette.leaf, borderless: true } : undefined}
+              disabled={busy}
+              onPress={() => {
+                triggerGentleSelectionFeedback();
+                onNavigate(tab.screen);
+              }}
+              style={({ pressed }) => [
+                styles.tab,
+                pressed && !busy && !reduceMotion && { opacity: 0.85, transform: [{ scale: 0.96 }] },
+                pressed && !busy && reduceMotion && { opacity: 0.82 },
               ]}
             >
-              {label}
-            </Text>
-            {!isScan && (
-              <View
-                style={{
-                  width: isActive ? 16 : 4,
-                  height: 3,
-                  borderRadius: 2,
-                  backgroundColor: isActive ? palette.green : 'transparent',
-                }}
-              />
-            )}
-          </Pressable>
-        );
-      })}
+              {isScan ? (
+                <View
+                  style={[
+                    styles.scanButton,
+                    {
+                      backgroundColor: isActive ? palette.forest : palette.botanical,
+                      borderColor: isDark ? 'rgba(218, 237, 197, 0.32)' : 'rgba(255, 255, 255, 0.25)',
+                    },
+                    getElevation1(isDark),
+                  ]}
+                >
+                  <Icon name={tab.icon} variant="dashboard" active size={21} color="#FFFFFF" />
+                </View>
+              ) : (
+                <NavPillIcon
+                  icon={tab.icon}
+                  isActive={isActive}
+                  color={isActive ? palette.green : palette.muted}
+                  pillBg={palette.pale}
+                  reduceMotion={reduceMotion}
+                />
+              )}
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.label,
+                  { color: isScan ? palette.green : isActive ? palette.green : palette.muted },
+                  isActive && { fontWeight: '700' },
+                ]}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -164,11 +211,11 @@ export function DesktopSideNav({
         width: 256,
         borderRightWidth: 1,
         borderColor: palette.line,
-        backgroundColor: isDark ? 'rgba(13, 24, 18, 0.78)' : 'rgba(255, 255, 255, 0.72)',
+        backgroundColor: isDark ? 'rgba(13, 25, 19, 0.88)' : 'rgba(255, 255, 255, 0.78)',
         paddingHorizontal: 16,
         paddingVertical: 22,
         gap: 18,
-        ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(24px)' } as object) : {}),
+        ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(20px)' } as object) : {}),
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }}>
@@ -177,10 +224,10 @@ export function DesktopSideNav({
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={s.brand}>
-            <Text style={{ color: isDark ? '#E8F7EE' : '#0B3B24' }}>Agri</Text>
-            <Text style={{ color: isDark ? '#4ADE80' : '#43A428' }}>Sense</Text>
+            <Text style={{ color: isDark ? '#F2F5EE' : '#103D2B' }}>Agri</Text>
+            <Text style={{ color: isDark ? '#8CE09A' : '#28664A' }}>Sense</Text>
           </Text>
-          <Text style={[s.muted, { fontSize: 11 }]}>Plant Health Studio</Text>
+          <Text style={[s.muted, { fontSize: 12 }]}>Plant Health Studio</Text>
         </View>
       </View>
 
@@ -194,18 +241,17 @@ export function DesktopSideNav({
             alignItems: 'center',
             justifyContent: 'center',
             gap: 8,
+            minHeight: 48,
             paddingVertical: 12,
             paddingHorizontal: 14,
             borderRadius: 14,
-            backgroundColor: palette.greenBright,
+            backgroundColor: palette.forest,
             borderWidth: 1,
-            borderColor: palette.glassBorder,
+            borderColor: isDark ? 'rgba(218, 237, 197, 0.25)' : 'rgba(255, 255, 255, 0.2)',
             opacity: busy ? 0.5 : pressed ? 0.9 : 1,
             ...(Platform.OS === 'web'
               ? ({
-                  backgroundImage: isDark
-                    ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)'
-                    : 'linear-gradient(135deg, #1E6D4D 0%, #124832 100%)',
+                  backgroundImage: 'linear-gradient(135deg, #103D2B 0%, #28664A 100%)',
                 } as object)
               : {}),
             ...getElevation2(isDark),
@@ -213,11 +259,11 @@ export function DesktopSideNav({
         ]}
       >
         <Icon name="scan" variant="dashboard" active size={18} color="#FFFFFF" />
-        <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>{labels.scanPlantBtn}</Text>
+        <Text style={{ fontSize: 14.5, fontWeight: '700', color: '#FFFFFF' }}>{labels.scanPlantBtn}</Text>
       </Pressable>
 
       <View style={{ gap: 6, flex: 1 }}>
-        <Text style={[s.eyebrow, { paddingHorizontal: 8, paddingBottom: 2 }]}>Navigation</Text>
+        <Text style={[s.eyebrow, { paddingHorizontal: 10, paddingBottom: 2 }]}>Navigation</Text>
         {tabs.map(tab => {
           const isActive = active === tab.screen;
           const label = labels[tab.key];
@@ -234,31 +280,43 @@ export function DesktopSideNav({
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 10,
-                  paddingHorizontal: 12,
-                  paddingVertical: 10,
-                  borderRadius: 12,
+                  minHeight: 48,
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 14,
                   borderWidth: 1,
-                  borderColor: isActive ? palette.glassBorder : 'transparent',
+                  borderColor: isActive ? palette.line : 'transparent',
                   backgroundColor: isActive
                     ? isDark
-                      ? 'rgba(52, 211, 153, 0.14)'
-                      : 'rgba(255, 255, 255, 0.85)'
+                      ? 'rgba(40, 102, 74, 0.24)'
+                      : '#FFFFFF'
                     : 'transparent',
                   opacity: pressed && !busy ? 0.85 : 1,
                 },
                 isActive ? getElevation1(isDark) : undefined,
               ]}
             >
-              <Icon
-                name={tab.icon}
-                variant="default"
-                active={isActive}
-                size={19}
-                color={isActive ? palette.green : palette.muted}
-              />
+              <View
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  backgroundColor: isActive ? palette.pale : 'transparent',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Icon
+                  name={tab.icon}
+                  variant="default"
+                  active={isActive}
+                  size={19}
+                  color={isActive ? palette.green : palette.muted}
+                />
+              </View>
               <Text
                 style={{
-                  fontSize: 14,
+                  fontSize: 14.5,
                   fontWeight: isActive ? '700' : '500',
                   color: isActive ? palette.ink : palette.muted,
                   flex: 1,
@@ -266,9 +324,6 @@ export function DesktopSideNav({
               >
                 {label}
               </Text>
-              {isActive && (
-                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: palette.green }} />
-              )}
             </Pressable>
           );
         })}
@@ -282,9 +337,9 @@ export function DesktopSideNav({
             flexDirection: 'row',
             alignItems: 'center',
             gap: 8,
-            paddingHorizontal: 10,
-            paddingVertical: 8,
-            borderRadius: 12,
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+            borderRadius: 13,
             backgroundColor: palette.surfaceSoft,
             borderWidth: 1,
             borderColor: palette.line,
@@ -295,10 +350,10 @@ export function DesktopSideNav({
               width: 8,
               height: 8,
               borderRadius: 4,
-              backgroundColor: online ? '#10B981' : palette.muted,
+              backgroundColor: online ? '#22C55E' : palette.muted,
             }}
           />
-          <Text style={{ fontSize: 12.5, fontWeight: '700', color: online ? palette.green : palette.muted, flex: 1 }}>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: online ? palette.green : palette.muted, flex: 1 }}>
             {online ? 'AI Service Ready' : 'Service Offline'}
           </Text>
         </View>
@@ -308,22 +363,24 @@ export function DesktopSideNav({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Switch app language"
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
             onPress={onToggleLangMenu}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
               gap: 5,
-              paddingHorizontal: 10,
+              minHeight: 40,
+              paddingHorizontal: 12,
               paddingVertical: 6,
               borderRadius: 999,
               borderWidth: 1,
-              borderColor: palette.glassBorder,
+              borderColor: palette.line,
               backgroundColor: langMenuOpen ? palette.pale : palette.pillBg,
               ...getElevation1(isDark),
             }}
           >
-            <Icon name="globe" size={14} color={palette.ink} />
-            <Text style={{ fontSize: 12, fontWeight: '700', color: palette.ink }}>
+            <Icon name="globe" size={15} color={palette.ink} />
+            <Text style={{ fontSize: 12.5, fontWeight: '700', color: palette.ink }}>
               {activeLangItem.code.toUpperCase()}
             </Text>
           </Pressable>
@@ -336,44 +393,38 @@ export function DesktopSideNav({
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    overflow: 'visible',
-    borderTopWidth: 1,
-    paddingTop: 7,
-    paddingBottom: 9,
-    paddingHorizontal: 10,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 24,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
   },
   tab: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
     paddingVertical: 2,
     gap: 3,
-    minHeight: 54,
+    minWidth: 48,
+    minHeight: 58,
   },
-  icon: {
+  iconCircle: {
     width: 40,
-    height: 30,
-    borderRadius: 15,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  scanHalo: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    marginTop: -22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scan: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  scanButton: {
+    width: 46,
+    height: 40,
+    borderRadius: 14,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '600',
     letterSpacing: -0.1,
   },

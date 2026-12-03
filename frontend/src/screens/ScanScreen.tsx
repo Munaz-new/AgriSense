@@ -180,7 +180,7 @@ export function ScanScreen({ j }: { j: Journal }) {
                   accessibilityRole="button"
                   accessibilityState={{ expanded: Boolean(cropOverrideOpen || (j.quickCrop && j.quickCrop !== 'auto')) }}
                   onPress={() => setCropOverrideOpen(!cropOverrideOpen)}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 2 }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 48, paddingVertical: 6 }}
                 >
                   <View
                     style={{
@@ -191,9 +191,9 @@ export function ScanScreen({ j }: { j: Journal }) {
                       ],
                     }}
                   >
-                    <Icon name="arrow" size={13} color={colors.green} />
+                    <Icon name="arrow" size={14} color={colors.green} />
                   </View>
-                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.green }}>
+                  <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.green }}>
                     Specify crop manually (Optional)
                   </Text>
                 </Pressable>
@@ -555,11 +555,12 @@ export function ScanScreen({ j }: { j: Journal }) {
           <Pressable
             accessibilityRole="button"
             disabled={j.busy}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             onPress={() => void j.refresh()}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44 }}
           >
-            <Icon name="refresh" size={13} color={colors.green} />
-            <Text style={{ fontSize: 12, fontWeight: '700', color: colors.green }}>Refresh status</Text>
+            <Icon name="refresh" size={14} color={colors.green} />
+            <Text style={{ fontSize: 13, fontWeight: '700', color: colors.green }}>Refresh status</Text>
           </Pressable>
         </View>
       </View>
