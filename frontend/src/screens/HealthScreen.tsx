@@ -219,19 +219,17 @@ export function HealthScreen({ j }: { j: Journal }) {
                 borderColor: colors.line || '#DCE3DA',
               }}
             >
-              <View style={s.between}>
-                <View style={s.flex}>
+              <View style={{ gap: 4 }}>
+                <View style={s.between}>
                   <Text style={s.label}>
                     Observation {index + 1} {item.tracking_ref ? `(${item.tracking_ref})` : ''}
                   </Text>
-                  <Text style={s.muted}>{obsTime ? date(obsTime) : 'Time unavailable'}</Text>
-                </View>
-                <View style={{ alignItems: 'flex-end' }}>
                   <Text style={[s.label, hasSeverity ? { color: barColor } : { color: colors.muted }]}>
                     {hasSeverity ? `${sevPct.toFixed(1)}% severity` : 'Not measured'}
                   </Text>
-                  {item.disease && <Text style={s.muted}>{item.disease}</Text>}
                 </View>
+                <Text style={s.muted}>{obsTime ? date(obsTime) : 'Time unavailable'}</Text>
+                {item.disease && <Text style={[s.body, { fontSize: 13.5, fontWeight: '600' }]}>{item.disease}</Text>}
               </View>
               {hasSeverity ? (
                 <View style={{ height: 10, width: '100%', backgroundColor: '#E4E8E2', borderRadius: 5, overflow: 'hidden' }}>

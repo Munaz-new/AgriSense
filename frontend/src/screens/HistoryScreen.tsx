@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, Share, Text, View, useWindowDimensions } from 'react-native';
 import type { Observation } from '../api';
 import { Journal } from '../hooks/useJournal';
 import { exportFilename, formatPlantHistoryCsv, formatPlantHistoryJson, formatPlantReportHtml } from '../recordState';
@@ -10,6 +10,8 @@ import { PlantPicker } from '../components/PlantPicker';
 import { ObservationCard } from '../components/ObservationCard';
 
 export function HistoryScreen({ j }: { j: Journal }) {
+  const { width } = useWindowDimensions();
+  const isPhone = width < 460;
   const items = j.selected ? j.records[j.selected.id] : undefined;
   const [deleteTarget, setDeleteTarget] = useState<Observation | null>(null);
   const [actionMessage, setActionMessage] = useState('');
@@ -134,8 +136,8 @@ export function HistoryScreen({ j }: { j: Journal }) {
             <Text style={s.muted}>
               Newest first by observation time. Save time is used when observation time is unknown.
             </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              <View style={{ flex: 1, minWidth: 180 }}>
+            <View style={{ flexDirection: isPhone ? 'column' : 'row', gap: 10 }}>
+              <View style={isPhone ? undefined : { flex: 1 }}>
                 <Button
                   title="Health dashboard"
                   secondary
@@ -144,7 +146,7 @@ export function HistoryScreen({ j }: { j: Journal }) {
                   onPress={() => void j.openHistory('dashboard')}
                 />
               </View>
-              <View style={{ flex: 1, minWidth: 180 }}>
+              <View style={isPhone ? undefined : { flex: 1 }}>
                 <Button
                   title="Refresh history"
                   secondary

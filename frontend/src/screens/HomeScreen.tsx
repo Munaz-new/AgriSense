@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 import { Journal } from '../hooks/useJournal';
 import { colors, s } from '../theme';
 import { Button, Badge, Empty } from '../components/UI';
@@ -9,6 +9,8 @@ import { homeHealthSummary, followUpCareReminder } from '../recordState';
 import { getAppStrings } from '../treatmentGuidance';
 
 export function HomeScreen({ j }: { j: Journal }) {
+  const { width } = useWindowDimensions();
+  const isPhone = width < 460;
   const strings = getAppStrings(j.language || 'en');
   const all = Object.values(j.records)
     .flat()
@@ -151,8 +153,8 @@ export function HomeScreen({ j }: { j: Journal }) {
               <Text style={s.heading}>{j.selected.name}</Text>
               <Text style={s.muted}>{j.selected.crop_name || 'Crop not recorded'}</Text>
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              <View style={{ flex: 1, minWidth: 180 }}>
+            <View style={{ flexDirection: isPhone ? 'column' : 'row', gap: 10 }}>
+              <View style={isPhone ? undefined : { flex: 1 }}>
                 <Button
                   title="Plant history"
                   secondary
@@ -162,7 +164,7 @@ export function HomeScreen({ j }: { j: Journal }) {
                   onPress={() => void j.openHistory('history')}
                 />
               </View>
-              <View style={{ flex: 1, minWidth: 180 }}>
+              <View style={isPhone ? undefined : { flex: 1 }}>
                 <Button
                   title="Manage my plants"
                   secondary

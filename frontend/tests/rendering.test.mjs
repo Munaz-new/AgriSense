@@ -18,7 +18,7 @@ function load(path) {
   const exports = {};
   runInNewContext(compiled, { exports, require(name) {
     if (name === 'react') return React;
-    if (name === 'react-native') return { Platform: { OS: 'web' }, Share: { share: async () => ({}) }, Text: primitive, View: primitive, ScrollView: primitive, Pressable: primitive, Modal: primitive, ActivityIndicator: primitive, Image: ({ source }) => React.createElement('img', { src: source.uri }), Linking: {} };
+    if (name === 'react-native') return { Platform: { OS: 'web' }, useWindowDimensions: () => ({ width: 390, height: 844 }), Share: { share: async () => ({}) }, Text: primitive, View: primitive, ScrollView: primitive, Pressable: primitive, Modal: primitive, ActivityIndicator: primitive, Image: ({ source }) => React.createElement('img', { src: source.uri }), Linking: {} };
     if (name.endsWith('/theme')) return { s: {}, colors:{ green:'#216449',muted:'#68766E',error:'#9B3A32' } };
     if (name.endsWith('/api')) return { API_URL: 'http://test-only' };
     if (name.endsWith('/recordState')) return recordState;

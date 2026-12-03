@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking, Platform, Pressable, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { API_URL, type Observation } from '../api';
 import {
   GUIDE_LANGUAGES,
@@ -17,6 +17,7 @@ import {
   type GuideLanguage,
 } from '../treatmentGuidance';
 import { colors, s } from '../theme';
+import { InlineTreatmentVideo } from './InlineTreatmentVideo';
 
 export function TreatmentGuidance({
   observation,
@@ -27,6 +28,8 @@ export function TreatmentGuidance({
   language?: GuideLanguage;
   onChangeLanguage?: (next: GuideLanguage) => void;
 }) {
+  const { width } = useWindowDimensions();
+  const isPhone = width < 480;
   const guidance = treatmentGuidance(observation);
   const [linkError, setLinkError] = React.useState('');
   const [voiceError, setVoiceError] = React.useState('');
@@ -85,9 +88,9 @@ export function TreatmentGuidance({
     <View
       style={{
         backgroundColor: '#F3F7F4',
-        borderRadius: 20,
-        padding: 18,
-        gap: 16,
+        borderRadius: 18,
+        padding: isPhone ? 14 : 18,
+        gap: isPhone ? 13 : 16,
       }}
     >
       <View style={s.between}>
@@ -161,12 +164,12 @@ export function TreatmentGuidance({
       {!!localized.summary && <Text style={[s.body, { fontWeight: '500' }]}>{localized.summary}</Text>}
 
       {checks && (
-        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-          <View style={{ flex: 1, minWidth: 200, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 13, gap: 4 }}>
+        <View style={{ flexDirection: isPhone ? 'column' : 'row', gap: 10 }}>
+          <View style={{ flex: isPhone ? undefined : 1, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 13, gap: 4 }}>
             <Text style={[s.eyebrow, { color: colors.green }]}>{strings.symptomCheckLabel}</Text>
             <Text style={s.muted}>{checks.symptoms}</Text>
           </View>
-          <View style={{ flex: 1, minWidth: 200, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 13, gap: 4 }}>
+          <View style={{ flex: isPhone ? undefined : 1, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 13, gap: 4 }}>
             <Text style={[s.eyebrow, { color: colors.green }]}>{strings.timingLabel}</Text>
             <Text style={s.muted}>{checks.timing}</Text>
           </View>
@@ -180,69 +183,7 @@ export function TreatmentGuidance({
             <Text style={{ fontSize: 11, fontWeight: '700', color: colors.green }}>Step-by-Step Guide</Text>
           </View>
 
-          {Platform.OS === 'web' ? (
-            <View
-              style={{
-                borderRadius: 16,
-                overflow: 'hidden',
-                backgroundColor: '#0D2419',
-                ...(Platform.OS === 'web'
-                  ? ({ boxShadow: '0 10px 28px rgba(13, 36, 25, 0.14)' } as object)
-                  : {}),
-              }}
-            >
-              {React.createElement('video', {
-                controls: true,
-                playsInline: true,
-                preload: 'metadata',
-                src: videoUrl,
-                style: {
-                  width: '100%',
-                  aspectRatio: '16 / 9',
-                  display: 'block',
-                  backgroundColor: '#0D2419',
-                },
-              })}
-            </View>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setLinkError('');
-                void Linking.openURL(videoUrl).catch(() => setLinkError(`Could not open video clip: ${videoUrl}`));
-              }}
-              style={({ pressed }) => [
-                {
-                  borderRadius: 16,
-                  backgroundColor: '#123F30',
-                  paddingVertical: 24,
-                  paddingHorizontal: 18,
-                  alignItems: 'center',
-                  gap: 10,
-                  opacity: pressed ? 0.88 : 1,
-                },
-              ]}
-            >
-              <View
-                style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: 26,
-                  backgroundColor: 'rgba(255,255,255,0.18)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Text style={{ fontSize: 22, color: '#FFFFFF', fontWeight: '800', marginLeft: 3 }}>▶</Text>
-              </View>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF', textAlign: 'center' }}>
-                Play Animated Treatment Video Clip
-              </Text>
-              <Text style={{ fontSize: 12, color: '#D4E6C9', textAlign: 'center' }}>
-                Step-by-step animated MP4 guide for this plant
-              </Text>
-            </Pressable>
-          )}
+          <InlineTreatmentVideo videoUrl={videoUrl} onError={setLinkError} />
         </View>
       )}
 

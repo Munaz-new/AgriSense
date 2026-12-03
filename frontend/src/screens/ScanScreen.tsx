@@ -1,6 +1,6 @@
 import React from 'react';
 import { canAnalyzeCrop, isApple, isTomato } from '../recordState';
-import { Image, Platform, Text, View } from 'react-native';
+import { Image, Platform, Text, View, useWindowDimensions } from 'react-native';
 import { Journal } from '../hooks/useJournal';
 import { API_URL, SoilCondition } from '../api';
 import { colors, s } from '../theme';
@@ -10,6 +10,8 @@ import { Icon } from '../components/Icon';
 import { getAppStrings } from '../treatmentGuidance';
 
 export function ScanScreen({ j }: { j: Journal }) {
+  const { width } = useWindowDimensions();
+  const isPhone = width < 460;
   const strings = getAppStrings(j.language || 'en');
   return (
     <>
@@ -82,8 +84,8 @@ export function ScanScreen({ j }: { j: Journal }) {
           </View>
         )}
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <View style={{ flex: 1, minWidth: 180 }}>
+        <View style={{ flexDirection: isPhone ? 'column' : 'row', gap: 10 }}>
+          <View style={isPhone ? undefined : { flex: 1 }}>
             <Button
               title={j.image ? strings.retakePhoto : strings.takePhoto}
               icon="scan"
@@ -91,7 +93,7 @@ export function ScanScreen({ j }: { j: Journal }) {
               onPress={() => void j.pick(true)}
             />
           </View>
-          <View style={{ flex: 1, minWidth: 180 }}>
+          <View style={isPhone ? undefined : { flex: 1 }}>
             <Button
               title={strings.chooseGallery}
               secondary

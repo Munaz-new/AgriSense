@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { API_URL, Observation, Plant } from '../api';
 import { TreatmentGuidance } from './TreatmentGuidance';
 import type { GuideLanguage } from '../treatmentGuidance';
@@ -25,6 +25,8 @@ export function ObservationCard({
   language?: GuideLanguage;
   onChangeLanguage?: (next: GuideLanguage) => void;
 }) {
+  const { width } = useWindowDimensions();
+  const isCompact = width < 460;
   const labels = recordLabels(o);
   const [showOverlay, setShowOverlay] = React.useState(false);
   const [overlayUnavailable, setOverlayUnavailable] = React.useState(false);
@@ -205,15 +207,14 @@ export function ObservationCard({
               </View>
             )}
 
-            <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
+            <View style={{ flexDirection: isCompact ? 'column' : 'row', gap: 10 }}>
               <View
                 style={{
-                  flex: 1,
-                  minWidth: 150,
+                  flex: isCompact ? undefined : 1,
                   backgroundColor: '#F5F8F5',
-                  borderRadius: 16,
-                  padding: 14,
-                  gap: 8,
+                  borderRadius: 14,
+                  padding: 13,
+                  gap: 7,
                 }}
               >
                 <Text style={s.eyebrow}>Match confidence</Text>
@@ -227,12 +228,11 @@ export function ObservationCard({
 
               <View
                 style={{
-                  flex: 1,
-                  minWidth: 150,
+                  flex: isCompact ? undefined : 1,
                   backgroundColor: '#F5F8F5',
-                  borderRadius: 16,
-                  padding: 14,
-                  gap: 8,
+                  borderRadius: 14,
+                  padding: 13,
+                  gap: 7,
                 }}
               >
                 <Text style={s.eyebrow}>Leaf lesion severity</Text>

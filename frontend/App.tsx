@@ -21,6 +21,8 @@ export default function App() {
   const j = useJournal();
   const scroll = useRef<ScrollView>(null);
   const { width } = useWindowDimensions();
+  const isWide = width >= 620;
+  const isCompact = width < 430;
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const strings = getAppStrings(j.language);
   const activeLangItem = GUIDE_LANGUAGES.find(item => item.code === j.language) || GUIDE_LANGUAGES[0];
@@ -48,13 +50,13 @@ export default function App() {
       <SafeAreaView style={s.safe}>
         <StatusBar style="dark" />
         <View style={s.shell}>
-          <View style={s.header}>
+          <View style={[s.header, isWide && { paddingHorizontal: 24, paddingVertical: 14 }]}>
             <View style={s.brandMark}>
-              <Icon name="plants" size={22} color="#FFFFFF" active />
+              <Icon name="plants" size={20} color="#FFFFFF" active />
             </View>
             <View style={{ gap: 1 }}>
               <Text style={s.brand}>AgriSense</Text>
-              {width >= 360 && <Text style={[s.eyebrow, { fontSize: 10 }]}>Plant journal</Text>}
+              {!isCompact && <Text style={[s.eyebrow, { fontSize: 10 }]}>Plant journal</Text>}
             </View>
             <View style={s.flex} />
             <Pressable
@@ -65,16 +67,18 @@ export default function App() {
                 {
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 5,
+                  gap: 4,
                   backgroundColor: langMenuOpen ? colors.pale : '#F3F6F3',
-                  paddingHorizontal: 10,
+                  paddingHorizontal: isCompact ? 8 : 10,
                   paddingVertical: 6,
                   borderRadius: 9999,
                   opacity: pressed ? 0.8 : 1,
                 },
               ]}
             >
-              <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.ink }}>🌐 {activeLangItem.label}</Text>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.ink }}>
+                🌐 {isCompact ? activeLangItem.code.toUpperCase() : activeLangItem.label}
+              </Text>
             </Pressable>
             <View
               style={{
@@ -165,7 +169,7 @@ export default function App() {
           <ScrollView
             ref={scroll}
             style={{ flex: 1 }}
-            contentContainerStyle={[s.page, width >= 620 && { paddingHorizontal: 32 }]}
+            contentContainerStyle={[s.page, isWide && { paddingHorizontal: 32, paddingTop: 28, paddingBottom: 42, gap: 22 }]}
             keyboardShouldPersistTaps="handled"
           >
             {j.error ? (
