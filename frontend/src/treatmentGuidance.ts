@@ -1141,10 +1141,10 @@ export function symptomCheckAndTiming(
 ): { symptoms: string; timing: string } | null {
   if (!disease) return null;
   const key = disease.toLowerCase();
-  const isHealthy = key === 'healthy' || key.endsWith('___healthy') || key.startsWith('fresh_');
+  const isHealthy = key === 'healthy' || key.endsWith('___healthy') || key.startsWith('fresh_') || key.includes('healthy foliage') || key.endsWith('— healthy');
   const isRot = key.startsWith('rotten_');
   const isViralOrPest =
-    key.includes('virus') || key.includes('spider_mite') || key.includes('haunglongbing') || key.includes('bacterial');
+    key.includes('virus') || key.includes('mosaic') || key.includes('spider_mite') || key.includes('spider mite') || key.includes('haunglongbing') || key.includes('bacterial');
 
   if (lang === 'kn') {
     if (isHealthy) return { symptoms: 'ಎಲೆಗಳು ಏಕರೂಪದ ಹಸಿರು ಬಣ್ಣದಲ್ಲಿವೆ ಮತ್ತು ಕೊಳೆತ ಕಲೆಗಳಿಲ್ಲ.', timing: 'ಬೆಳಗ್ಗೆ ಬೇರಿಗೆ ನೀರು ಹಾಕಿ; ಸಂಜೆ ಎಲೆಗಳ ಮೇಲೆ ನೀರು ಉಳಿಯದಂತೆ ನೋಡಿ.' };

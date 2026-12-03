@@ -2,14 +2,14 @@
   "expo": {
     "name": "AgriSense",
     "slug": "agrisense",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "icon": "./assets/agrisense-icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "web": { "bundler": "metro", "output": "single", "favicon": "./assets/agrisense-icon.png" },
     "android": {
       "package": "com.munaz.agrisense",
-      "versionCode": 2,
+      "versionCode": 3,
       "permissions": ["android.permission.CAMERA"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/agrisense-adaptive-foreground.png",

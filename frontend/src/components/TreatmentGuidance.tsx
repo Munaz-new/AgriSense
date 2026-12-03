@@ -52,8 +52,12 @@ export function TreatmentGuidance({
 
   const localized = localizedTreatmentContent(observation.disease, guidance, lang);
   const strings = getAppStrings(lang);
-  const checks = !guidance.unavailable && !guidance.dynamic ? symptomCheckAndTiming(observation.disease, lang) : null;
-  const videoPath = !guidance.unavailable && !guidance.dynamic ? treatmentVideoPath(observation.disease) : null;
+  const checks = !guidance.unavailable ? symptomCheckAndTiming(observation.disease, lang) : null;
+  const videoPath = !guidance.unavailable
+    ? guidance.dynamic
+      ? `/observations/${encodeURIComponent(observation.id)}/treatment-video.mp4`
+      : treatmentVideoPath(observation.disease)
+    : null;
   const videoUrl = videoPath ? `${API_URL}${videoPath}` : null;
   const youtubeSearchUrl = !guidance.unavailable ? treatmentVideoSearchUrl(observation.disease) : null;
   const canSpeak = Platform.OS !== 'web' || typeof window !== 'undefined';
@@ -201,16 +205,43 @@ export function TreatmentGuidance({
               })}
             </View>
           ) : (
-            <Text
-              accessibilityRole="link"
-              style={[s.body, { color: colors.green, fontWeight: '700', textDecorationLine: 'underline' }]}
+            <Pressable
+              accessibilityRole="button"
               onPress={() => {
                 setLinkError('');
                 void Linking.openURL(videoUrl).catch(() => setLinkError(`Could not open video clip: ${videoUrl}`));
               }}
+              style={({ pressed }) => [
+                {
+                  borderRadius: 16,
+                  backgroundColor: '#123F30',
+                  paddingVertical: 24,
+                  paddingHorizontal: 18,
+                  alignItems: 'center',
+                  gap: 10,
+                  opacity: pressed ? 0.88 : 1,
+                },
+              ]}
             >
-              Play treatment video clip
-            </Text>
+              <View
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: 26,
+                  backgroundColor: 'rgba(255,255,255,0.18)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={{ fontSize: 22, color: '#FFFFFF', fontWeight: '800', marginLeft: 3 }}>▶</Text>
+              </View>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF', textAlign: 'center' }}>
+                Play Animated Treatment Video Clip
+              </Text>
+              <Text style={{ fontSize: 12, color: '#D4E6C9', textAlign: 'center' }}>
+                Step-by-step animated MP4 guide for this plant
+              </Text>
+            </Pressable>
           )}
         </View>
       )}

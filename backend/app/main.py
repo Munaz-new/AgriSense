@@ -38,7 +38,7 @@ from .image_validation import (MAX_IMAGE_BYTES, PlantImageValidator, TechnicalPl
                                ValidationResult, image_extension)
 from .plant_suitability import PlantContentVerifier, Suitability
 from .startup import startup_stage
-from .treatment_videos import get_or_create_treatment_video
+from .treatment_videos import get_or_create_observation_video, get_or_create_treatment_video
 from .lesion_overlay import get_or_create_lesion_overlay
 from .diagnosis_schema import DiagnosisDetails, delete_diagnosis, load_diagnosis, save_diagnosis
 from .vision_ai import GeminiVisionAnalyzer, VisionAIError
@@ -300,6 +300,31 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
             raise HTTPException(404, detail={"code": "video_not_found", "message": "No treatment video clip is available for this label."})
         return FileResponse(path, media_type="video/mp4")
 
+    @app.get("/observations/{observation_id}/treatment-video.mp4")
+    async def observation_treatment_video(observation_id: str):
+        with connect(database_path) as db:
+            row = db.execute(
+                "SELECT id, disease, analysis_status FROM observations WHERE id = ?",
+                (observation_id,),
+            ).fetchone()
+        if row is None or row["analysis_status"] != "completed" or not row["disease"]:
+            raise HTTPException(404, detail={"code": "video_not_found", "message": "No treatment video clip is available for this observation."})
+        diag = load_diagnosis(upload_dir, row["id"])
+        if diag is not None and diag.treatment_steps:
+            path = await run_in_threadpool(
+                get_or_create_observation_video,
+                video_dir,
+                row["id"],
+                row["disease"],
+                diag.summary,
+                diag.treatment_steps,
+            )
+        else:
+            path = await run_in_threadpool(get_or_create_treatment_video, video_dir, row["disease"])
+        if path is None:
+            raise HTTPException(404, detail={"code": "video_not_found", "message": "No treatment video clip is available for this label."})
+        return FileResponse(path, media_type="video/mp4")
+
     @app.get("/observations/{observation_id}/overlay.png")
     async def observation_overlay(observation_id: str):
         with connect(database_path) as db:
@@ -473,6 +498,7 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
             safe_id = ''.join(ch for ch in observation_id if ch.isalnum() or ch in ('-', '_'))
             if safe_id:
                 (overlay_dir / f'{safe_id}.png').unlink(missing_ok=True)
+                (video_dir / 'observations' / f'{safe_id}.mp4').unlink(missing_ok=True)
             delete_diagnosis(upload_dir, observation_id)
             return result
         except PlantNotFoundError as error:

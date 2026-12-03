@@ -107,9 +107,15 @@ def test_offline_bioclip_prevents_strawberry_or_tomato_hallucination_on_black_pe
         assert len(history) == 1
         assert history[0]['diagnosis'] == obs['diagnosis']
 
+        video_res = client.get(f"/observations/{obs['id']}/treatment-video.mp4")
+        assert video_res.status_code == 200
+        assert video_res.headers['content-type'] == 'video/mp4'
+        assert len(video_res.content) > 1000
+
         deleted = client.delete(f"/plants/{plant_id}/observations/{obs['id']}")
         assert deleted.status_code == 200
         assert not (tmp_path / 'uploads' / 'diagnoses' / f"{obs['id']}.json").exists()
+        assert not (tmp_path / 'treatment_videos' / 'observations' / f"{obs['id']}.mp4").exists()
 
 
 def test_gemini_vision_ai_and_runtime_key_config(tmp_path):

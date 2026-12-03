@@ -461,3 +461,29 @@ def get_or_create_treatment_video(video_dir: Path, disease_key: str) -> Path | N
         return target
     guide = build_video_guide(disease_key, summary, list(steps))
     return render_treatment_video(guide, target)
+
+
+def get_or_create_observation_video(
+    video_dir: Path,
+    observation_id: str,
+    disease: str,
+    summary: str | None = None,
+    steps: list[str] | tuple[str, ...] | None = None,
+) -> Path | None:
+    if disease in TREATMENT_SCRIPTS and not steps:
+        return get_or_create_treatment_video(video_dir, disease)
+    safe_id = ''.join(ch for ch in (observation_id or '') if ch.isalnum() or ch in ('-', '_'))
+    if not safe_id:
+        return None
+    step_list = [s.strip() for s in (steps or []) if s and s.strip()]
+    if not step_list:
+        step_list = list(_LEAF_SPOT_STEPS)
+    target = video_dir / 'observations' / f'{safe_id}.mp4'
+    if target.is_file() and target.stat().st_size > 0:
+        return target
+    guide = build_video_guide(
+        disease,
+        (summary or '').strip() or 'Follow these practical crop care steps and confirm locally.',
+        step_list,
+    )
+    return render_treatment_video(guide, target)
