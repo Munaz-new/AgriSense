@@ -3,7 +3,7 @@ import { canAnalyzeCrop, isApple, isTomato } from '../recordState';
 import { Image, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Journal } from '../hooks/useJournal';
 import { API_URL, SoilCondition } from '../api';
-import { colors, s } from '../theme';
+import { colors as fallbackColors, s as fallbackStyles, useTheme } from '../theme';
 import { Button, Field, Badge } from '../components/UI';
 import { PlantPicker } from '../components/PlantPicker';
 import { Icon } from '../components/Icon';
@@ -12,13 +12,22 @@ import { getAppStrings } from '../treatmentGuidance';
 export function ScanScreen({ j }: { j: Journal }) {
   const { width } = useWindowDimensions();
   const isPhone = width < 460;
+  const theme = useTheme?.();
+  const colors = theme?.palette || fallbackColors;
+  const s = theme?.s || fallbackStyles;
   const [cropOverrideOpen, setCropOverrideOpen] = useState(false);
   const strings = getAppStrings(j.language || 'en');
+
+  const paleSurface = colors.pale || '#F1F7F2';
+  const softSurface = colors.surfaceSoft || '#F6F8F5';
+  const strongSurface = colors.glassStrong || '#FFFFFF';
+  const borderLine = colors.line || '#DCE3DA';
+  const glassBorder = colors.glassBorder || '#CBE0D2';
+
   return (
     <>
-
       {j.draftAvailable && !j.image && (
-        <View style={[s.card, { borderColor: '#CBE0D2', backgroundColor: '#F4F9F5' }]}>
+        <View style={[s.card, { borderColor: glassBorder, backgroundColor: paleSurface }]}>
           <Text style={s.eyebrow}>Saved browser draft</Text>
           <Text style={s.heading}>A draft is saved on this browser</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -45,7 +54,7 @@ export function ScanScreen({ j }: { j: Journal }) {
         </View>
 
         {j.image ? (
-          <View style={{ borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: colors.line || '#DCE3DA' }}>
+          <View style={{ borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: borderLine }}>
             <Image
               key={`${j.imageRevision}:${j.image.uri}`}
               accessibilityLabel="Selected plant photo"
@@ -55,7 +64,6 @@ export function ScanScreen({ j }: { j: Journal }) {
           </View>
         ) : (
           <View style={[s.placeholder, { position: 'relative' }]}>
-            {/* Decorative scanner viewfinder corners */}
             <View accessible={false} style={{ position: 'absolute', top: 14, left: 14, width: 18, height: 18, borderTopWidth: 2.5, borderLeftWidth: 2.5, borderColor: colors.green, borderTopLeftRadius: 6 }} />
             <View accessible={false} style={{ position: 'absolute', top: 14, right: 14, width: 18, height: 18, borderTopWidth: 2.5, borderRightWidth: 2.5, borderColor: colors.green, borderTopRightRadius: 6 }} />
             <View accessible={false} style={{ position: 'absolute', bottom: 14, left: 14, width: 18, height: 18, borderBottomWidth: 2.5, borderLeftWidth: 2.5, borderColor: colors.green, borderBottomLeftRadius: 6 }} />
@@ -65,14 +73,14 @@ export function ScanScreen({ j }: { j: Journal }) {
                 width: 64,
                 height: 64,
                 borderRadius: 32,
-                backgroundColor: '#FFFFFF',
+                backgroundColor: strongSurface,
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderWidth: 1,
-                borderColor: '#CBE0D2',
+                borderColor: glassBorder,
               }}
             >
-              <Icon name="scan" size={32} />
+              <Icon name="scan" size={32} color={colors.green} active />
             </View>
             <Text style={[s.heading, { textAlign: 'center' }]}>Bring your plant into focus</Text>
             <Text style={[s.muted, { textAlign: 'center', maxWidth: 320 }]}>
@@ -119,10 +127,12 @@ export function ScanScreen({ j }: { j: Journal }) {
         {j.image && (
           <View
             style={{
-              backgroundColor: '#F1F7F2',
+              backgroundColor: paleSurface,
               borderRadius: 18,
               padding: 18,
               gap: 13,
+              borderWidth: 1,
+              borderColor: glassBorder,
             }}
           >
             <View style={s.between}>
@@ -170,12 +180,21 @@ export function ScanScreen({ j }: { j: Journal }) {
                   accessibilityRole="button"
                   accessibilityState={{ expanded: Boolean(cropOverrideOpen || (j.quickCrop && j.quickCrop !== 'auto')) }}
                   onPress={() => setCropOverrideOpen(!cropOverrideOpen)}
-                  style={{ alignSelf: 'flex-start', paddingVertical: 2 }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 2 }}
                 >
+                  <View
+                    style={{
+                      transform: [
+                        {
+                          rotate: cropOverrideOpen || (j.quickCrop && j.quickCrop !== 'auto') ? '90deg' : '0deg',
+                        },
+                      ],
+                    }}
+                  >
+                    <Icon name="arrow" size={13} color={colors.green} />
+                  </View>
                   <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.green }}>
-                    {cropOverrideOpen || (j.quickCrop && j.quickCrop !== 'auto')
-                      ? '▾ Specify crop manually (Optional)'
-                      : '▸ Specify crop manually (Optional)'}
+                    Specify crop manually (Optional)
                   </Text>
                 </Pressable>
                 {(cropOverrideOpen || (j.quickCrop && j.quickCrop !== 'auto')) && (
@@ -222,12 +241,12 @@ export function ScanScreen({ j }: { j: Journal }) {
         {j.image && (
           <View
             style={{
-              backgroundColor: '#F6F8F5',
+              backgroundColor: softSurface,
               borderRadius: 16,
               padding: 14,
               gap: 10,
               borderWidth: 1,
-              borderColor: colors.line || '#DCE3DA',
+              borderColor: borderLine,
             }}
           >
             <Text style={s.eyebrow}>Pre-upload verification</Text>
@@ -428,7 +447,7 @@ export function ScanScreen({ j }: { j: Journal }) {
             ))}
           </View>
 
-          <View style={{ backgroundColor: '#F5F7F4', padding: 12, borderRadius: 12, gap: 4 }}>
+          <View style={{ backgroundColor: softSurface, padding: 12, borderRadius: 12, gap: 4, borderWidth: 1, borderColor: borderLine }}>
             <Text style={s.label}>Observation time (automatic)</Text>
             <Text style={s.body}>
               {new Date(j.observedAt).toLocaleString()} · {j.observedTimezone}
@@ -533,8 +552,14 @@ export function ScanScreen({ j }: { j: Journal }) {
       <View style={{ paddingHorizontal: 4, gap: 4 }}>
         <View style={s.between}>
           <Text style={[s.muted, { fontSize: 12 }]}>Backend: {API_URL}</Text>
-          <Pressable accessibilityRole="button" disabled={j.busy} onPress={() => void j.refresh()}>
-            <Text style={{ fontSize: 12, fontWeight: '700', color: colors.green }}>↻ Refresh status</Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={j.busy}
+            onPress={() => void j.refresh()}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
+          >
+            <Icon name="refresh" size={13} color={colors.green} />
+            <Text style={{ fontSize: 12, fontWeight: '700', color: colors.green }}>Refresh status</Text>
           </Pressable>
         </View>
       </View>

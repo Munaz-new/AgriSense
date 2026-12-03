@@ -2,11 +2,15 @@ import React from 'react';
 import { Platform, Share, Text, View } from 'react-native';
 import { Journal } from '../hooks/useJournal';
 import { progressionLabel, recordLabels, followUpCareReminder, exportFilename, formatPlantReportHtml } from '../recordState';
-import { s, colors } from '../theme';
+import { colors as fallbackColors, s as fallbackStyles, useTheme } from '../theme';
 import { Button, Field, Title, date } from '../components/UI';
 import { DashboardTable } from '../components/DashboardTable';
 
 export function HealthScreen({ j }: { j: Journal }) {
+  const theme = useTheme?.();
+  const colors = theme?.palette || fallbackColors;
+  const s = theme?.s || fallbackStyles;
+
   const p = j.progress;
   const isComparable = Boolean(
     p && ['improving', 'worsening', 'stable'].includes(p.status) && p.delta !== null && Number.isFinite(p.delta),
@@ -17,6 +21,10 @@ export function HealthScreen({ j }: { j: Journal }) {
       : j.observations.filter(o => !j.progressRef || o.tracking_ref === j.progressRef);
   const reminder = followUpCareReminder(j.observations);
   const [reportNotice, setReportNotice] = React.useState('');
+
+  const softSurface = colors.surfaceSoft || '#F6F8F5';
+  const borderLine = colors.line || '#DCE3DA';
+  const trackBg = colors.progressTrack || '#E4E8E2';
 
   async function openReport() {
     if (!j.selected || !j.observations.length) return;
@@ -56,25 +64,27 @@ export function HealthScreen({ j }: { j: Journal }) {
       {reminder && (
         <View
           style={{
-            backgroundColor: reminder.due ? '#FEF4E6' : '#F2F8F3',
+            backgroundColor: reminder.due ? (colors.amberPaper || '#FEF4E6') : (colors.pale || '#F2F8F3'),
             borderRadius: 16,
-            padding: 14,
+            padding: 15,
             gap: 8,
             borderWidth: 1,
-            borderColor: reminder.due ? '#F5D5A6' : '#CBE0D2',
+            borderColor: reminder.due ? (colors.amberBorder || '#F5D5A6') : (colors.glassBorder || '#CBE0D2'),
           }}
         >
-          <Text style={[s.eyebrow, { color: reminder.due ? '#9A5B13' : colors.green }]}>
+          <Text style={[s.eyebrow, { color: reminder.due ? (colors.amber || '#9A5B13') : colors.green }]}>
             {reminder.due ? 'Follow-up check due' : 'Follow-up care reminder'}
           </Text>
           <Text style={s.body}>{reminder.message}</Text>
-          <Button
-            title="Scan follow-up photo"
-            compact
-            secondary={!reminder.due}
-            disabled={j.busy || !j.health?.capabilities.record_only}
-            onPress={() => j.startScan(j.selected || undefined)}
-          />
+          <View style={{ alignSelf: 'flex-start' }}>
+            <Button
+              title="Scan follow-up photo"
+              compact
+              secondary={!reminder.due}
+              disabled={j.busy || !j.health?.capabilities.record_only}
+              onPress={() => j.startScan(j.selected || undefined)}
+            />
+          </View>
         </View>
       )}
       <DashboardTable plant={j.selected} observations={j.observations} />
@@ -93,10 +103,10 @@ export function HealthScreen({ j }: { j: Journal }) {
               style={[
                 s.badge,
                 p.status === 'improving'
-                  ? { backgroundColor: colors.pale || '#E3EFE7', borderColor: '#CBE0D2' }
+                  ? { backgroundColor: colors.pale || '#E3EFE7', borderColor: colors.glassBorder || '#CBE0D2' }
                   : p.status === 'worsening'
-                    ? { backgroundColor: colors.errorPaper || '#FDEEEC', borderColor: '#F4CECA' }
-                    : { backgroundColor: '#EEF2F0', borderColor: '#DCE3DA' },
+                    ? { backgroundColor: colors.errorPaper || '#FDEEEC', borderColor: colors.errorBorder || '#F4CECA' }
+                    : { backgroundColor: colors.pillBg || '#EEF2F0', borderColor: borderLine },
               ]}
             >
               <Text
@@ -123,11 +133,11 @@ export function HealthScreen({ j }: { j: Journal }) {
                 style={[
                   s.row,
                   {
-                    backgroundColor: '#F6F8F5',
+                    backgroundColor: softSurface,
                     borderRadius: 16,
                     padding: 14,
                     borderWidth: 1,
-                    borderColor: colors.line || '#DCE3DA',
+                    borderColor: borderLine,
                   },
                 ]}
               >
@@ -205,18 +215,18 @@ export function HealthScreen({ j }: { j: Journal }) {
             ('observed_at' in item ? item.observed_at : null) || ('created_at' in item ? (item as any).created_at : null);
           const hasSeverity = item.severity !== null && item.severity !== undefined;
           const sevPct = hasSeverity ? Math.min(100, Math.max(0, item.severity!)) : 0;
-          const barColor = !hasSeverity ? colors.line || '#DCE3DA' : sevPct === 0 ? colors.green : sevPct < 15 ? '#D97706' : colors.error;
+          const barColor = !hasSeverity ? borderLine : sevPct === 0 ? colors.green : sevPct < 15 ? (colors.amber || '#D97706') : colors.error;
 
           return (
             <View
               key={item.id}
               style={{
-                backgroundColor: '#FAFBF9',
+                backgroundColor: softSurface,
                 borderRadius: 14,
                 padding: 13,
                 gap: 8,
                 borderWidth: 1,
-                borderColor: colors.line || '#DCE3DA',
+                borderColor: borderLine,
               }}
             >
               <View style={{ gap: 4 }}>
@@ -232,7 +242,7 @@ export function HealthScreen({ j }: { j: Journal }) {
                 {item.disease && <Text style={[s.body, { fontSize: 13.5, fontWeight: '600' }]}>{item.disease}</Text>}
               </View>
               {hasSeverity ? (
-                <View style={{ height: 10, width: '100%', backgroundColor: '#E4E8E2', borderRadius: 5, overflow: 'hidden' }}>
+                <View style={{ height: 9, width: '100%', backgroundColor: trackBg, borderRadius: 5, overflow: 'hidden' }}>
                   <View
                     style={{
                       height: '100%',

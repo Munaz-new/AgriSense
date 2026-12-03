@@ -1,6 +1,6 @@
 import React from 'react';
-import { Linking, Platform, Pressable, Text, View } from 'react-native';
-import { colors, s } from '../theme';
+import { Image, Linking, Platform, Pressable, Text, View } from 'react-native';
+import { colors as fallbackColors, s as fallbackStyles, useTheme } from '../theme';
 
 type ExpoVideoModule = {
   useVideoPlayer: (source: string, setup?: (player: { loop?: boolean }) => void) => unknown;
@@ -32,6 +32,9 @@ function NativeExpoVideoPlayer({
   mod: ExpoVideoModule;
   onFallbackError: (msg: string) => void;
 }) {
+  const theme = useTheme?.();
+  const colors = theme?.palette || fallbackColors;
+  const s = theme?.s || fallbackStyles;
   const player = mod.useVideoPlayer(videoUrl, p => {
     p.loop = false;
   });
@@ -43,7 +46,9 @@ function NativeExpoVideoPlayer({
         style={{
           borderRadius: 16,
           overflow: 'hidden',
-          backgroundColor: '#0D2419',
+          backgroundColor: '#0A1E15',
+          borderWidth: 1,
+          borderColor: colors.glassBorder || 'rgba(255,255,255,0.2)',
           width: '100%',
           aspectRatio: 16 / 9,
         }}
@@ -79,14 +84,22 @@ export function InlineTreatmentVideo({
   videoUrl: string;
   onError: (msg: string) => void;
 }) {
+  const theme = useTheme?.();
+  const colors = theme?.palette || fallbackColors;
+  const isDark = theme?.isDark || false;
+
   if (Platform.OS === 'web') {
     return (
       <View
         style={{
           borderRadius: 16,
           overflow: 'hidden',
-          backgroundColor: '#0D2419',
-          boxShadow: '0 10px 28px rgba(13, 36, 25, 0.14)',
+          backgroundColor: '#0A1E15',
+          borderWidth: 1,
+          borderColor: colors.glassBorder || 'rgba(255,255,255,0.2)',
+          boxShadow: isDark
+            ? '0 14px 36px rgba(0, 0, 0, 0.5)'
+            : '0 12px 30px rgba(13, 36, 25, 0.16)',
         } as object}
       >
         {React.createElement('video', {
@@ -98,7 +111,7 @@ export function InlineTreatmentVideo({
             width: '100%',
             aspectRatio: '16 / 9',
             display: 'block',
-            backgroundColor: '#0D2419',
+            backgroundColor: '#0A1E15',
           },
         })}
       </View>
@@ -120,6 +133,8 @@ export function InlineTreatmentVideo({
         {
           borderRadius: 16,
           backgroundColor: '#123F30',
+          borderWidth: 1,
+          borderColor: 'rgba(255,255,255,0.2)',
           paddingVertical: 22,
           paddingHorizontal: 16,
           alignItems: 'center',

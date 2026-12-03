@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Journal } from '../hooks/useJournal';
-import { colors, s } from '../theme';
-import { Title, Button, Field } from '../components/UI';
+import { colors as fallbackColors, s as fallbackStyles, type ThemePreference, useTheme } from '../theme';
+import { Title, Button, Field, BrandLogo } from '../components/UI';
 import { Icon } from '../components/Icon';
 import { getAppStrings } from '../treatmentGuidance';
 
@@ -35,12 +35,22 @@ const sections = [
 ];
 
 export function MoreScreen({ j }: { j: Journal }) {
+  const theme = useTheme?.();
+  const colors = theme?.palette || fallbackColors;
+  const s = theme?.s || fallbackStyles;
+  const preference = theme?.preference || 'light';
+
   const [open, setOpen] = useState<string | null>('About AgriSense');
   const [urlInput, setUrlInput] = useState(j.serverUrl || '');
   const [urlStatus, setUrlStatus] = useState('');
   const [visionKeyInput, setVisionKeyInput] = useState('');
   const [visionStatus, setVisionStatus] = useState('');
   const strings = getAppStrings(j.language || 'en');
+
+  const softSurface = colors.surfaceSoft || '#F3F7F4';
+  const pillBg = colors.pillBg || '#F3F6F3';
+  const glassBorder = colors.glassBorder || '#CBE0D2';
+
   return (
     <>
       <Title title="A little more" subtitle="Get to know your plant journal." />
@@ -54,29 +64,62 @@ export function MoreScreen({ j }: { j: Journal }) {
             width: 160,
             height: 160,
             borderRadius: 80,
-            backgroundColor: 'rgba(212, 230, 201, 0.08)',
+            backgroundColor: 'rgba(110, 231, 183, 0.12)',
           }}
         />
         <View
           style={{
-            width: 48,
-            height: 48,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
             borderRadius: 16,
-            backgroundColor: 'rgba(255,255,255,0.12)',
+            backgroundColor: 'rgba(255,255,255,0.96)',
+            borderWidth: 1,
+            borderColor: 'rgba(255,255,255,0.4)',
+            alignSelf: 'flex-start',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Icon name="plants" size={28} color="#E1F0E4" />
+          {BrandLogo ? <BrandLogo size={68} full /> : <Icon name="plants" size={28} color="#17593E" />}
         </View>
         <Text style={s.heroTitle}>Rooted in observation.</Text>
         <Text style={s.heroBody}>An honest record today. A foundation for understanding tomorrow.</Text>
       </View>
 
+      <View style={s.card}>
+        <View style={s.between}>
+          <View style={s.flex}>
+            <Text style={s.eyebrow}>Appearance</Text>
+            <Text style={s.heading}>Theme &amp; Display Mode</Text>
+          </View>
+        </View>
+        <Text style={s.muted}>Switch between DesignCode Light Glass, Dark Glass, or match your device setting.</Text>
+        <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel="Select color theme">
+          {([
+            { id: 'light', label: 'Light', icon: 'sun' as const },
+            { id: 'dark', label: 'Dark', icon: 'moon' as const },
+            { id: 'system', label: 'System', icon: 'sliders' as const },
+          ] as { id: ThemePreference; label: string; icon: 'sun' | 'moon' | 'sliders' }[]).map(opt => {
+            const active = preference === opt.id;
+            return (
+              <Button
+                key={opt.id}
+                title={opt.label}
+                icon={opt.icon}
+                compact
+                selected={active}
+                secondary={!active}
+                onPress={() => theme?.setPreference?.(opt.id)}
+              />
+            );
+          })}
+        </View>
+      </View>
+
       {sections.map(([title, sub, body]) => {
         const isOpen = open === title;
         return (
-          <View style={[s.card, isOpen && { borderColor: '#CBE0D2', backgroundColor: '#FAFDFB' }]} key={title}>
+          <View style={[s.card, isOpen && { borderColor: glassBorder, backgroundColor: softSurface }]} key={title}>
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ expanded: isOpen }}
@@ -92,7 +135,7 @@ export function MoreScreen({ j }: { j: Journal }) {
                   width: 30,
                   height: 30,
                   borderRadius: 15,
-                  backgroundColor: isOpen ? colors.pale || '#E3EFE7' : '#F3F6F3',
+                  backgroundColor: isOpen ? (colors.pale || '#E3EFE7') : pillBg,
                   alignItems: 'center',
                   justifyContent: 'center',
                   transform: [{ rotate: isOpen ? '90deg' : '0deg' }],
@@ -111,10 +154,12 @@ export function MoreScreen({ j }: { j: Journal }) {
               <>
                 <View
                   style={{
-                    backgroundColor: '#F3F7F4',
+                    backgroundColor: colors.cardSurface || '#FFFFFF',
                     borderRadius: 14,
                     padding: 13,
                     gap: 8,
+                    borderWidth: 1,
+                    borderColor: colors.line || 'rgba(15,28,21,0.09)',
                   }}
                 >
                   <Text style={s.label}>{strings.startOnScanTitle}</Text>
@@ -128,10 +173,12 @@ export function MoreScreen({ j }: { j: Journal }) {
                 </View>
                 <View
                   style={{
-                    backgroundColor: '#F3F7F4',
+                    backgroundColor: colors.cardSurface || '#FFFFFF',
                     borderRadius: 14,
                     padding: 13,
                     gap: 8,
+                    borderWidth: 1,
+                    borderColor: colors.line || 'rgba(15,28,21,0.09)',
                   }}
                 >
                   <Text style={s.label}>Backend Server URL</Text>
@@ -177,10 +224,12 @@ export function MoreScreen({ j }: { j: Journal }) {
                 </View>
                 <View
                   style={{
-                    backgroundColor: '#F3F7F4',
+                    backgroundColor: colors.cardSurface || '#FFFFFF',
                     borderRadius: 14,
                     padding: 13,
                     gap: 8,
+                    borderWidth: 1,
+                    borderColor: colors.line || 'rgba(15,28,21,0.09)',
                   }}
                 >
                   <Text style={s.label}>Open-World Vision AI (Any Random Plant)</Text>

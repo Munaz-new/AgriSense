@@ -3,7 +3,7 @@ import { ActivityIndicator, Modal, Platform, Pressable, Share, Text, View, useWi
 import type { Observation } from '../api';
 import { Journal } from '../hooks/useJournal';
 import { exportFilename, formatPlantHistoryCsv, formatPlantHistoryJson, formatPlantReportHtml } from '../recordState';
-import { colors, s } from '../theme';
+import { colors as fallbackColors, s as fallbackStyles, useTheme } from '../theme';
 import { Button, Title, Empty, date } from '../components/UI';
 import { Icon } from '../components/Icon';
 import { PlantPicker } from '../components/PlantPicker';
@@ -12,6 +12,11 @@ import { ObservationCard } from '../components/ObservationCard';
 export function HistoryScreen({ j }: { j: Journal }) {
   const { width } = useWindowDimensions();
   const isPhone = width < 460;
+  const theme = useTheme?.();
+  const colors = theme?.palette || fallbackColors;
+  const s = theme?.s || fallbackStyles;
+  const isDark = theme?.isDark || false;
+
   const items = j.selected ? j.records[j.selected.id] : undefined;
   const [deleteTarget, setDeleteTarget] = useState<Observation | null>(null);
   const [actionMessage, setActionMessage] = useState('');
@@ -72,7 +77,7 @@ export function HistoryScreen({ j }: { j: Journal }) {
           if (!j.busy) setDeleteTarget(null);
         }}
       >
-        <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: 'rgba(12,25,18,0.52)' }}>
+        <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: isDark ? 'rgba(0,0,0,0.68)' : 'rgba(12,25,18,0.52)' }}>
           <View
             accessibilityViewIsModal
             style={[s.card, { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 14, padding: 24 }]}
@@ -165,7 +170,7 @@ export function HistoryScreen({ j }: { j: Journal }) {
           )}
 
           {!!items?.length && (
-            <View style={[s.card, { backgroundColor: '#F5F7F4' }]}>
+            <View style={[s.card, { backgroundColor: colors.surfaceSoft || '#F5F7F4' }]}>
               <View style={s.between}>
                 <View style={s.flex}>
                   <Text style={s.eyebrow}>Export history</Text>

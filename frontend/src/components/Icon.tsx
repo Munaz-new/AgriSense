@@ -1,6 +1,6 @@
 import React from 'react';
 import { Platform, View } from 'react-native';
-import { Circle as NativeCircle, Path as NativePath, Svg as NativeSvg } from 'react-native-svg';
+import { Circle as NativeCircle, Path as NativePath, Rect as NativeRect, Svg as NativeSvg } from 'react-native-svg';
 import { colors } from '../theme';
 
 export type IconName =
@@ -12,7 +12,15 @@ export type IconName =
   | 'plus'
   | 'arrow'
   | 'analysis'
-  | 'trash';
+  | 'trash'
+  | 'sun'
+  | 'moon'
+  | 'globe'
+  | 'speaker'
+  | 'stop'
+  | 'refresh'
+  | 'info'
+  | 'sliders';
 
 function renderVectorElements({
   name,
@@ -21,6 +29,7 @@ function renderVectorElements({
   SvgEl,
   PathEl,
   CircleEl,
+  RectEl,
   size,
 }: {
   name: IconName;
@@ -29,11 +38,12 @@ function renderVectorElements({
   SvgEl: React.ElementType;
   PathEl: React.ElementType;
   CircleEl: React.ElementType;
+  RectEl: React.ElementType;
   size: number;
 }) {
   const strokeProps = {
     stroke: color,
-    strokeWidth: 1.9,
+    strokeWidth: 1.85,
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
   };
@@ -143,6 +153,80 @@ function renderVectorElements({
         <PathEl d="M13.8 10.8v5.8" {...strokeProps} strokeWidth={1.7} fill="none" />
       </>
     );
+  } else if (name === 'sun') {
+    children = (
+      <>
+        <CircleEl cx="12" cy="12" r="4.2" {...strokeProps} fill={color} fillOpacity={0.18} />
+        <PathEl d="M12 2.8v2.1M12 19.1v2.1M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M2.8 12h2.1M19.1 12h2.1M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5" {...strokeProps} fill="none" />
+      </>
+    );
+  } else if (name === 'moon') {
+    children = (
+      <PathEl
+        d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"
+        {...strokeProps}
+        fill={color}
+        fillOpacity={0.2}
+      />
+    );
+  } else if (name === 'globe') {
+    children = (
+      <>
+        <CircleEl cx="12" cy="12" r="8.5" {...strokeProps} fill={softFill} fillOpacity={fillOpacity} />
+        <PathEl d="M3.8 12h16.4M12 3.5c2.7 2.4 2.7 14.6 0 17M12 3.5c-2.7 2.4-2.7 14.6 0 17" {...strokeProps} strokeWidth={1.65} fill="none" />
+      </>
+    );
+  } else if (name === 'speaker') {
+    children = (
+      <>
+        <PathEl
+          d="M11 5.4L6.4 9.1H3.6a.9.9 0 0 0-.9.9v4a.9.9 0 0 0 .9.9h2.8L11 18.6a.6.6 0 0 0 1-.47V5.87a.6.6 0 0 0-1-.47z"
+          {...strokeProps}
+          fill={color}
+          fillOpacity={0.18}
+        />
+        <PathEl d="M15.4 9.1a4.2 4.2 0 0 1 0 5.8" {...strokeProps} fill="none" />
+        <PathEl d="M18.2 6.6a7.7 7.7 0 0 1 0 10.8" {...strokeProps} fill="none" />
+      </>
+    );
+  } else if (name === 'stop') {
+    children = (
+      <RectEl
+        x="6.5"
+        y="6.5"
+        width="11"
+        height="11"
+        rx="2.4"
+        {...strokeProps}
+        fill={color}
+        fillOpacity={0.28}
+      />
+    );
+  } else if (name === 'refresh') {
+    children = (
+      <>
+        <PathEl d="M20 11a8 8 0 0 0-14.2-4.8L4 8" {...strokeProps} fill="none" />
+        <PathEl d="M4 4v4h4" {...strokeProps} fill="none" />
+        <PathEl d="M4 13a8 8 0 0 0 14.2 4.8L20 16" {...strokeProps} fill="none" />
+        <PathEl d="M20 20v-4h-4" {...strokeProps} fill="none" />
+      </>
+    );
+  } else if (name === 'info') {
+    children = (
+      <>
+        <CircleEl cx="12" cy="12" r="8.6" {...strokeProps} fill={softFill} fillOpacity={fillOpacity} />
+        <PathEl d="M12 11.4v4.6" {...strokeProps} fill="none" />
+        <CircleEl cx="12" cy="8.2" r="0.9" fill={color} />
+      </>
+    );
+  } else if (name === 'sliders') {
+    children = (
+      <>
+        <PathEl d="M4 8h9M17 8h3M4 16h3M11 16h9" {...strokeProps} fill="none" />
+        <CircleEl cx="15" cy="8" r="2.2" {...strokeProps} fill={color} fillOpacity={0.2} />
+        <CircleEl cx="9" cy="16" r="2.2" {...strokeProps} fill={color} fillOpacity={0.2} />
+      </>
+    );
   }
 
   return React.createElement(
@@ -158,7 +242,7 @@ function renderVectorElements({
   );
 }
 
-// Studio vector icons on both Web (inline SVG) and Android/iOS (react-native-svg).
+// Crisp vector icons on both Web (inline SVG) and Android/iOS (react-native-svg).
 export function Icon({
   name,
   color = colors.green,
@@ -188,6 +272,7 @@ export function Icon({
             SvgEl: 'svg',
             PathEl: 'path',
             CircleEl: 'circle',
+            RectEl: 'rect',
             size,
           })
         : renderVectorElements({
@@ -197,6 +282,7 @@ export function Icon({
             SvgEl: NativeSvg,
             PathEl: NativePath,
             CircleEl: NativeCircle,
+            RectEl: NativeRect,
             size,
           })}
     </View>

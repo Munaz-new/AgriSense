@@ -2,15 +2,21 @@ import React from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import type { Observation, Plant } from '../api';
 import { recordLabels } from '../recordState';
-import { colors, s } from '../theme';
+import { colors as fallbackColors, s as fallbackStyles, useTheme } from '../theme';
 import { date } from './UI';
 
 export function DashboardTable({ plant, observations }: { plant?: Plant | null; observations: ReadonlyArray<Observation> }) {
   const { width } = useWindowDimensions();
   const isPhone = width < 600;
+  const theme = useTheme?.();
+  const colors = theme?.palette || fallbackColors;
+  const s = theme?.s || fallbackStyles;
   if (!observations.length) return null;
   const rows = [...observations].reverse();
   const cropLabel = plant?.crop_name ? plant.crop_name.charAt(0).toUpperCase() + plant.crop_name.slice(1) : 'Not set';
+  const softBg = colors.surfaceSoft || '#F5F7F4';
+  const strongGlass = colors.glassStrong || '#FFFFFF';
+  const borderLine = colors.line || '#DCE3DA';
 
   return (
     <View style={s.card}>
@@ -26,7 +32,7 @@ export function DashboardTable({ plant, observations }: { plant?: Plant | null; 
             paddingVertical: 5,
             borderRadius: 9999,
             borderWidth: 1,
-            borderColor: '#CBE0D2',
+            borderColor: colors.glassBorder || '#CBE0D2',
           }}
         >
           <Text style={{ color: colors.green, fontSize: 11.5, fontWeight: '700' }}>
@@ -59,18 +65,18 @@ export function DashboardTable({ plant, observations }: { plant?: Plant | null; 
                 ? colors.muted
                 : isHealthy
                   ? colors.green
-                  : '#B45309';
+                  : colors.amber || '#B45309';
 
             return (
               <View
                 key={item.id}
                 style={{
                   borderWidth: 1,
-                  borderColor: colors.line || '#DCE3DA',
+                  borderColor: borderLine,
                   borderRadius: 14,
                   padding: 13,
                   gap: 6,
-                  backgroundColor: '#FAFBF9',
+                  backgroundColor: softBg,
                 }}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -79,10 +85,10 @@ export function DashboardTable({ plant, observations }: { plant?: Plant | null; 
                 </View>
                 <Text style={[s.muted, { fontSize: 12 }]}>{timeText} · {cropLabel}</Text>
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', paddingTop: 2 }}>
-                  <View style={{ backgroundColor: '#FFFFFF', borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4, borderWidth: 1, borderColor: '#DCE3DA' }}>
+                  <View style={{ backgroundColor: strongGlass, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4, borderWidth: 1, borderColor: borderLine }}>
                     <Text style={{ fontSize: 12, fontWeight: '700', color: colors.ink }}>Score: {scoreText}</Text>
                   </View>
-                  <View style={{ backgroundColor: '#FFFFFF', borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4, borderWidth: 1, borderColor: '#DCE3DA' }}>
+                  <View style={{ backgroundColor: strongGlass, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4, borderWidth: 1, borderColor: borderLine }}>
                     <Text style={{ fontSize: 12, fontWeight: '600', color: colors.muted }}>Severity: {sevText}</Text>
                   </View>
                 </View>
@@ -97,10 +103,10 @@ export function DashboardTable({ plant, observations }: { plant?: Plant | null; 
               minWidth: 520,
               flex: 1,
               borderWidth: 1,
-              borderColor: colors.line || '#DCE3DA',
+              borderColor: borderLine,
               borderRadius: 14,
               overflow: 'hidden',
-              backgroundColor: '#FFFFFF',
+              backgroundColor: strongGlass,
             }}
           >
             <View
@@ -111,7 +117,7 @@ export function DashboardTable({ plant, observations }: { plant?: Plant | null; 
                 paddingHorizontal: 14,
                 gap: 10,
                 borderBottomWidth: 1,
-                borderBottomColor: '#CBE0D2',
+                borderBottomColor: borderLine,
               }}
             >
               <Text style={[s.eyebrow, { flex: 1.25, color: colors.green }]}>Date</Text>
@@ -141,7 +147,7 @@ export function DashboardTable({ plant, observations }: { plant?: Plant | null; 
                   ? colors.muted
                   : isHealthy
                     ? colors.green
-                    : '#B45309';
+                    : colors.amber || '#B45309';
 
               return (
                 <View
@@ -151,22 +157,22 @@ export function DashboardTable({ plant, observations }: { plant?: Plant | null; 
                     paddingVertical: 11,
                     paddingHorizontal: 14,
                     gap: 10,
-                    backgroundColor: idx % 2 === 1 ? '#FAFBF9' : '#FFFFFF',
+                    backgroundColor: idx % 2 === 1 ? softBg : 'transparent',
                     borderTopWidth: idx === 0 ? 0 : 1,
-                    borderTopColor: colors.line || '#DCE3DA',
+                    borderTopColor: borderLine,
                     alignItems: 'center',
                   }}
                 >
                   <Text style={[s.muted, { flex: 1.25, fontSize: 12 }]}>{timeText}</Text>
-                  <Text style={[s.body, { flex: 0.75, fontSize: 13, fontWeight: '600' }]}>{cropLabel}</Text>
-                  <View style={{ flex: 1.7, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dotColor }} />
-                    <Text style={[s.body, { flex: 1, fontSize: 13, fontWeight: '600' }]}>{labels.disease}</Text>
+                  <Text style={[s.muted, { flex: 0.75, fontSize: 12 }]}>{cropLabel}</Text>
+                  <View style={{ flex: 1.7, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dotColor }} />
+                    <Text style={[s.body, { fontSize: 13, fontWeight: '600', flex: 1 }]}>{labels.disease}</Text>
                   </View>
-                  <Text style={[s.muted, { flex: 0.65, fontSize: 12.5, textAlign: 'right', fontWeight: '700', color: colors.ink }]}>
+                  <Text style={[s.body, { flex: 0.65, textAlign: 'right', fontWeight: '700', fontSize: 13 }]}>
                     {scoreText}
                   </Text>
-                  <Text style={[s.muted, { flex: 0.7, fontSize: 12.5, textAlign: 'right', fontWeight: '600' }]}>
+                  <Text style={[s.muted, { flex: 0.7, textAlign: 'right', fontWeight: '600', fontSize: 13 }]}>
                     {sevText}
                   </Text>
                 </View>

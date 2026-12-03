@@ -4,7 +4,7 @@ import { API_URL, Observation, Plant } from '../api';
 import { TreatmentGuidance } from './TreatmentGuidance';
 import type { GuideLanguage } from '../treatmentGuidance';
 import { recordLabels } from '../recordState';
-import { colors, s } from '../theme';
+import { colors as fallbackColors, s as fallbackStyles, useTheme } from '../theme';
 import { Badge, date } from './UI';
 import { Icon } from './Icon';
 
@@ -27,6 +27,12 @@ export function ObservationCard({
 }) {
   const { width } = useWindowDimensions();
   const isCompact = width < 460;
+  const isEditorialSplit = !compact && width >= 760;
+  const theme = useTheme?.();
+  const colors = theme?.palette || fallbackColors;
+  const s = theme?.s || fallbackStyles;
+  const isDark = theme?.isDark || false;
+
   const labels = recordLabels(o);
   const [showOverlay, setShowOverlay] = React.useState(false);
   const [overlayUnavailable, setOverlayUnavailable] = React.useState(false);
@@ -58,7 +64,7 @@ export function ObservationCard({
     : sevPct === 0
       ? colors.green
       : sevPct < 15
-        ? '#B45309'
+        ? colors.amber || '#B45309'
         : colors.error;
 
   const overlaySupported = hasSeverity && !o.is_mock && !overlayUnavailable;
@@ -66,6 +72,188 @@ export function ObservationCard({
     showOverlay && overlaySupported
       ? `${API_URL}/observations/${encodeURIComponent(o.id)}/overlay.png`
       : `${API_URL}${o.image_path}`;
+
+  const softBox = colors.surfaceSoft || '#F5F8F5';
+  const strongSurface = colors.glassStrong || '#FFFFFF';
+  const borderLine = colors.line || 'rgba(15,28,21,0.09)';
+  const trackBg = colors.progressTrack || '#E1E8E2';
+
+  const photoPane = !compact && (
+    <View style={{ gap: 10 }}>
+      <View
+        style={{
+          borderRadius: 16,
+          overflow: 'hidden',
+          backgroundColor: colors.pale || '#EDF3EE',
+          borderWidth: 1,
+          borderColor: colors.glassBorder || borderLine,
+        }}
+      >
+        <Image
+          accessibilityLabel={showOverlay && overlaySupported ? 'AI spot highlight overlay photo' : 'Recorded plant photo'}
+          source={{ uri: displayedPhotoUri }}
+          style={[s.photo, isEditorialSplit && { height: 260 }]}
+          onError={() => {
+            if (showOverlay) {
+              setShowOverlay(false);
+              setOverlayUnavailable(true);
+            }
+          }}
+        />
+      </View>
+      {overlaySupported && (
+        <View style={{ gap: 6 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              gap: 4,
+              alignSelf: 'flex-start',
+              backgroundColor: colors.pillBg || '#EEF2EE',
+              padding: 4,
+              borderRadius: 999,
+              borderWidth: 1,
+              borderColor: borderLine,
+            }}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Photo view mode"
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: !showOverlay }}
+              onPress={() => setShowOverlay(false)}
+              style={{
+                paddingHorizontal: 13,
+                paddingVertical: 6,
+                borderRadius: 999,
+                backgroundColor: !showOverlay ? strongSurface : 'transparent',
+              }}
+            >
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: !showOverlay ? colors.ink : colors.muted }}>
+                Original Photo
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: showOverlay }}
+              onPress={() => setShowOverlay(true)}
+              style={{
+                paddingHorizontal: 13,
+                paddingVertical: 6,
+                borderRadius: 999,
+                backgroundColor: showOverlay ? (colors.greenBright || colors.green) : 'transparent',
+              }}
+            >
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: showOverlay ? '#FFFFFF' : colors.green }}>
+                AI Spot Highlight
+              </Text>
+            </Pressable>
+          </View>
+          {showOverlay && (
+            <Text style={s.muted}>
+              Green = healthy leaf area detected · Red = spotted/damaged pixels counted for severity.
+            </Text>
+          )}
+        </View>
+      )}
+    </View>
+  );
+
+  const diagnosticPane = !compact && (
+    <View style={{ gap: 14 }}>
+      <View style={s.between}>
+        <Badge tone={o.analysis_status === 'completed' ? (isHealthy ? 'green' : 'amber') : 'neutral'}>
+          {statusLabel}
+        </Badge>
+      </View>
+
+      <View style={{ gap: 4 }}>
+        <Text style={s.eyebrow}>Detected condition</Text>
+        <Text style={[s.heading, { fontSize: 22, lineHeight: 28, fontWeight: '700' }]}>{labels.disease}</Text>
+      </View>
+
+      {o.diagnosis && (
+        <View
+          style={{
+            backgroundColor: colors.pale || '#F3F8F4',
+            borderRadius: 14,
+            padding: 14,
+            gap: 6,
+            borderWidth: 1,
+            borderColor: colors.glassBorder || '#CBE0D2',
+          }}
+        >
+          <Text style={[s.eyebrow, { color: colors.green }]}>Plant &amp; disease profile</Text>
+          <Text style={s.heading}>
+            {o.diagnosis.plant_common_name}
+            {o.diagnosis.plant_scientific_name ? ` (${o.diagnosis.plant_scientific_name})` : ''}
+          </Text>
+          <Text style={s.muted}>
+            Part: {o.diagnosis.plant_part.replace('_', ' ')}
+            {o.diagnosis.causal_agent ? ` · Cause: ${o.diagnosis.causal_agent}` : ''}
+          </Text>
+          {!!o.diagnosis.symptoms?.length && (
+            <View style={{ gap: 3, paddingTop: 4 }}>
+              <Text style={[s.label, { fontSize: 12.5 }]}>Observed symptoms</Text>
+              {o.diagnosis.symptoms.map((sym, idx) => (
+                <Text key={`${o.id}:sym:${idx}`} style={[s.body, { fontSize: 13.5, lineHeight: 19 }]}>
+                  • {sym}
+                </Text>
+              ))}
+            </View>
+          )}
+        </View>
+      )}
+
+      <View style={{ flexDirection: isCompact ? 'column' : 'row', gap: 10 }}>
+        <View
+          style={{
+            flex: isCompact ? undefined : 1,
+            backgroundColor: softBox,
+            borderRadius: 14,
+            padding: 13,
+            gap: 7,
+            borderWidth: 1,
+            borderColor: borderLine,
+          }}
+        >
+          <Text style={s.eyebrow}>Match confidence</Text>
+          <Text style={[s.body, { fontWeight: '600', fontSize: 13.5 }]}>{labels.confidence}</Text>
+          {hasConfidence && (
+            <View style={{ height: 5, backgroundColor: trackBg, borderRadius: 4, overflow: 'hidden' }}>
+              <View style={{ height: '100%', width: `${confPct}%`, backgroundColor: colors.greenBright || colors.green, borderRadius: 4 }} />
+            </View>
+          )}
+        </View>
+
+        <View
+          style={{
+            flex: isCompact ? undefined : 1,
+            backgroundColor: softBox,
+            borderRadius: 14,
+            padding: 13,
+            gap: 7,
+            borderWidth: 1,
+            borderColor: borderLine,
+          }}
+        >
+          <Text style={s.eyebrow}>Leaf lesion severity</Text>
+          <Text style={[s.body, { fontWeight: '600', fontSize: 13.5 }, hasSeverity && { color: sevColor }]}>{labels.severity}</Text>
+          {hasSeverity && (
+            <View style={{ height: 5, backgroundColor: trackBg, borderRadius: 4, overflow: 'hidden' }}>
+              <View
+                style={{
+                  height: '100%',
+                  width: `${Math.max(sevPct, 3)}%`,
+                  backgroundColor: sevColor,
+                  borderRadius: 4,
+                }}
+              />
+            </View>
+          )}
+        </View>
+      </View>
+    </View>
+  );
 
   return (
     <View style={s.card}>
@@ -84,7 +272,7 @@ export function ObservationCard({
             {!o.observed_at ? ' · saved' : ''}
           </Text>
           {compact && o.analysis_status === 'completed' && (
-            <Text style={{ fontSize: 13, fontWeight: '700', color: isHealthy ? colors.green : '#9A5B13' }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: isHealthy ? colors.green : colors.amber || '#9A5B13' }}>
               {labels.disease}
               {hasConfidence ? ` · ${Number(o.confidence!.toFixed(1))}%` : ''}
             </Text>
@@ -92,172 +280,47 @@ export function ObservationCard({
         </View>
       </View>
 
-      {!compact && (
-        <View style={{ gap: 10 }}>
-          <View style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: '#EDF3EE' }}>
-            <Image
-              accessibilityLabel={showOverlay && overlaySupported ? 'AI spot highlight overlay photo' : 'Recorded plant photo'}
-              source={{ uri: displayedPhotoUri }}
-              style={s.photo}
-              onError={() => {
-                if (showOverlay) {
-                  setShowOverlay(false);
-                  setOverlayUnavailable(true);
-                }
-              }}
-            />
-          </View>
-          {overlaySupported && (
-            <View style={{ gap: 6 }}>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  gap: 4,
-                  alignSelf: 'flex-start',
-                  backgroundColor: '#EEF2EE',
-                  padding: 4,
-                  borderRadius: 12,
-                }}
-                accessibilityRole="radiogroup"
-                accessibilityLabel="Photo view mode"
-              >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: !showOverlay }}
-                  onPress={() => setShowOverlay(false)}
-                  style={{
-                    paddingHorizontal: 13,
-                    paddingVertical: 6,
-                    borderRadius: 9,
-                    backgroundColor: !showOverlay ? '#FFFFFF' : 'transparent',
-                  }}
-                >
-                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: !showOverlay ? colors.ink : colors.muted }}>
-                    Original Photo
-                  </Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: showOverlay }}
-                  onPress={() => setShowOverlay(true)}
-                  style={{
-                    paddingHorizontal: 13,
-                    paddingVertical: 6,
-                    borderRadius: 9,
-                    backgroundColor: showOverlay ? colors.green : 'transparent',
-                  }}
-                >
-                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: showOverlay ? '#FFFFFF' : colors.green }}>
-                    AI Spot Highlight
-                  </Text>
-                </Pressable>
-              </View>
-              {showOverlay && (
-                <Text style={s.muted}>
-                  Green = healthy leaf area detected · Red = spotted/damaged pixels counted for severity.
-                </Text>
-              )}
-            </View>
-          )}
-        </View>
+      {compact && (
+        <Badge tone={o.analysis_status === 'completed' ? (isHealthy ? 'green' : 'amber') : 'neutral'}>
+          {statusLabel}
+        </Badge>
       )}
-
-      <Badge tone={o.analysis_status === 'completed' ? (isHealthy ? 'green' : 'amber') : 'neutral'}>
-        {statusLabel}
-      </Badge>
 
       {!compact && (
         <>
-          <View style={{ gap: 14 }}>
-            <View style={{ gap: 4 }}>
-              <Text style={s.eyebrow}>Detected condition</Text>
-              <Text style={[s.heading, { fontSize: 23, lineHeight: 29 }]}>{labels.disease}</Text>
+          {isEditorialSplit ? (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 18 }}>
+              <View style={{ width: '44%', minWidth: 250 }}>{photoPane}</View>
+              <View style={{ flex: 1, minWidth: 0 }}>{diagnosticPane}</View>
             </View>
+          ) : (
+            <>
+              {photoPane}
+              {diagnosticPane}
+            </>
+          )}
 
-            {o.diagnosis && (
-              <View
-                style={{
-                  backgroundColor: '#F3F8F4',
-                  borderRadius: 16,
-                  padding: 15,
-                  gap: 8,
-                  borderWidth: 1,
-                  borderColor: '#CBE0D2',
-                }}
-              >
-                <Text style={[s.eyebrow, { color: colors.green }]}>Plant &amp; disease profile</Text>
-                <Text style={s.heading}>
-                  {o.diagnosis.plant_common_name}
-                  {o.diagnosis.plant_scientific_name ? ` (${o.diagnosis.plant_scientific_name})` : ''}
-                </Text>
-                <Text style={s.muted}>
-                  Part: {o.diagnosis.plant_part.replace('_', ' ')}
-                  {o.diagnosis.causal_agent ? ` · Cause: ${o.diagnosis.causal_agent}` : ''}
-                </Text>
-                {!!o.diagnosis.symptoms?.length && (
-                  <View style={{ gap: 4, paddingTop: 4 }}>
-                    <Text style={[s.label, { fontSize: 13 }]}>Observed symptoms</Text>
-                    {o.diagnosis.symptoms.map((sym, idx) => (
-                      <Text key={`${o.id}:sym:${idx}`} style={s.body}>
-                        • {sym}
-                      </Text>
-                    ))}
-                  </View>
-                )}
-              </View>
-            )}
-
-            <View style={{ flexDirection: isCompact ? 'column' : 'row', gap: 10 }}>
-              <View
-                style={{
-                  flex: isCompact ? undefined : 1,
-                  backgroundColor: '#F5F8F5',
-                  borderRadius: 14,
-                  padding: 13,
-                  gap: 7,
-                }}
-              >
-                <Text style={s.eyebrow}>Match confidence</Text>
-                <Text style={[s.body, { fontWeight: '600' }]}>{labels.confidence}</Text>
-                {hasConfidence && (
-                  <View style={{ height: 7, backgroundColor: '#E1E8E2', borderRadius: 4, overflow: 'hidden' }}>
-                    <View style={{ height: '100%', width: `${confPct}%`, backgroundColor: colors.green, borderRadius: 4 }} />
-                  </View>
-                )}
-              </View>
-
-              <View
-                style={{
-                  flex: isCompact ? undefined : 1,
-                  backgroundColor: '#F5F8F5',
-                  borderRadius: 14,
-                  padding: 13,
-                  gap: 7,
-                }}
-              >
-                <Text style={s.eyebrow}>Leaf lesion severity</Text>
-                <Text style={[s.body, { fontWeight: '600' }, hasSeverity && { color: sevColor }]}>{labels.severity}</Text>
-                {hasSeverity && (
-                  <View style={{ height: 7, backgroundColor: '#E1E8E2', borderRadius: 4, overflow: 'hidden' }}>
-                    <View
-                      style={{
-                        height: '100%',
-                        width: `${Math.max(sevPct, 3)}%`,
-                        backgroundColor: sevColor,
-                        borderRadius: 4,
-                      }}
-                    />
-                  </View>
-                )}
-              </View>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              gap: 10,
+              backgroundColor: softBox,
+              borderRadius: 12,
+              padding: 13,
+              borderWidth: 1,
+              borderColor: borderLine,
+            }}
+          >
+            <View style={{ paddingTop: 2 }}>
+              <Icon name="info" size={16} color={colors.muted} />
             </View>
+            <Text style={[s.muted, { flex: 1, fontSize: 12.5, lineHeight: 19 }]}>
+              {o.analysis_status === 'not_requested' && !o.is_mock
+                ? 'Recorded without validated disease analysis.'
+                : labels.notice}
+            </Text>
           </View>
-
-          <Text style={s.notice}>
-            {o.analysis_status === 'not_requested' && !o.is_mock
-              ? 'Recorded without validated disease analysis.'
-              : labels.notice}
-          </Text>
 
           <TreatmentGuidance observation={o} language={language} onChangeLanguage={onChangeLanguage} />
 
@@ -265,10 +328,12 @@ export function ObservationCard({
 
           <View
             style={{
-              backgroundColor: '#FAFBF9',
+              backgroundColor: softBox,
               borderRadius: 14,
-              padding: 12,
+              padding: 13,
               gap: 6,
+              borderWidth: 1,
+              borderColor: borderLine,
             }}
           >
             <Text style={s.eyebrow}>Observation details</Text>
@@ -293,10 +358,13 @@ export function ObservationCard({
                   accessibilityRole="button"
                   accessibilityState={{ expanded: showAiMeta }}
                   onPress={() => setShowAiMeta(!showAiMeta)}
-                  style={{ alignSelf: 'flex-start', paddingVertical: 4 }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 4 }}
                 >
+                  <View style={{ transform: [{ rotate: showAiMeta ? '90deg' : '0deg' }] }}>
+                    <Icon name="arrow" size={13} color={colors.green} />
+                  </View>
                   <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.green }}>
-                    {showAiMeta ? '▾ Hide AI technical provenance' : '▸ Show AI technical provenance'}
+                    {showAiMeta ? 'Hide AI technical provenance' : 'Show AI technical provenance'}
                   </Text>
                 </Pressable>
                 {showAiMeta && (
@@ -336,8 +404,8 @@ export function ObservationCard({
               paddingHorizontal: 14,
               borderRadius: 9999,
               borderWidth: 1,
-              borderColor: '#E4C9C6',
-              backgroundColor: '#FFF7F6',
+              borderColor: colors.errorBorder || '#E4C9C6',
+              backgroundColor: colors.errorPaper || (isDark ? 'rgba(239,68,68,0.16)' : '#FFF7F6'),
               flexDirection: 'row',
               alignItems: 'center',
               gap: 7,

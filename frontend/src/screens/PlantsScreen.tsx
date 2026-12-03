@@ -2,11 +2,16 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, Text, View } from 'react-native';
 import { Journal } from '../hooks/useJournal';
 import { API_URL } from '../api';
-import { colors, s } from '../theme';
+import { colors as fallbackColors, s as fallbackStyles, useTheme } from '../theme';
 import { Button, Badge, Field, Title, date } from '../components/UI';
 import { Icon } from '../components/Icon';
 
 export function PlantsScreen({ j }: { j: Journal }) {
+  const theme = useTheme?.();
+  const colors = theme?.palette || fallbackColors;
+  const s = theme?.s || fallbackStyles;
+  const isDark = theme?.isDark || false;
+
   const [adding, setAdding] = useState(
     !j.plants.length || j.cropChoice === 'tomato' || j.cropChoice === 'apple' || !!j.pendingPlant,
   );
@@ -15,6 +20,9 @@ export function PlantsScreen({ j }: { j: Journal }) {
   const [editOther, setEditOther] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string; observations: number | null } | null>(null);
   const [deleteMessage, setDeleteMessage] = useState('');
+
+  const softSurface = colors.surfaceSoft || '#FAFDFB';
+  const glassBorder = colors.glassBorder || '#CBE0D2';
 
   return (
     <>
@@ -26,7 +34,7 @@ export function PlantsScreen({ j }: { j: Journal }) {
           if (!j.busy) setDeleteTarget(null);
         }}
       >
-        <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: 'rgba(12,25,18,0.52)' }}>
+        <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: isDark ? 'rgba(0,0,0,0.68)' : 'rgba(12,25,18,0.52)' }}>
           <View
             accessibilityViewIsModal
             style={[s.card, { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 14, padding: 24 }]}
@@ -115,7 +123,7 @@ export function PlantsScreen({ j }: { j: Journal }) {
       />
 
       {adding && (
-        <View style={[s.card, { borderColor: '#CBE0D2', backgroundColor: '#FAFDFB' }]}>
+        <View style={[s.card, { borderColor: glassBorder, backgroundColor: softSurface }]}>
           <Text style={s.eyebrow}>New plant profile</Text>
           <Text style={s.heading}>Meet your next plant</Text>
           <Field label="Plant name / identifier" value={j.name} setValue={j.setName} disabled={j.locked} />
@@ -198,7 +206,7 @@ export function PlantsScreen({ j }: { j: Journal }) {
                 />
               ) : (
                 <View style={[s.thumbnail, { justifyContent: 'center', alignItems: 'center' }]}>
-                  <Icon name="plants" size={30} />
+                  <Icon name="plants" size={30} color={colors.green} active />
                 </View>
               )}
               <View style={[s.flex, { gap: 4 }]}>
@@ -258,10 +266,12 @@ export function PlantsScreen({ j }: { j: Journal }) {
                 }}
                 style={({ pressed }) => [
                   {
-                    minHeight: 36,
+                    minHeight: 34,
                     paddingHorizontal: 12,
-                    borderRadius: 11,
-                    backgroundColor: '#FDF4F3',
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    borderColor: colors.errorBorder || 'rgba(166,58,50,0.2)',
+                    backgroundColor: colors.errorPaper || '#FDF4F3',
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 6,
@@ -275,7 +285,7 @@ export function PlantsScreen({ j }: { j: Journal }) {
             </View>
 
             {editing === plant.id && (
-              <View style={[s.card, { backgroundColor: '#F6F8F5' }]}>
+              <View style={[s.card, { backgroundColor: softSurface }]}>
                 <Text style={s.notice}>
                   Changing this label updates the existing plant and its history. Choose Tomato or Apple only if you have
                   confirmed this plant matches that crop.
