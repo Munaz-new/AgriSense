@@ -167,6 +167,7 @@ export function BottomNav({
               )}
               <Text
                 numberOfLines={1}
+                maxFontSizeMultiplier={1.25}
                 style={[
                   styles.label,
                   { color: isScan ? palette.green : isActive ? palette.green : palette.muted },
@@ -233,6 +234,8 @@ export function DesktopSideNav({
 
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={labels.scanPlantBtn}
+        accessibilityState={{ disabled: busy }}
         disabled={busy}
         onPress={() => onNavigate('scan')}
         style={({ pressed }) => [
@@ -282,26 +285,38 @@ export function DesktopSideNav({
                   gap: 10,
                   minHeight: 48,
                   paddingHorizontal: 10,
-                  paddingVertical: 6,
+                  paddingVertical: 7,
                   borderRadius: 14,
                   borderWidth: 1,
-                  borderColor: isActive ? palette.line : 'transparent',
+                  borderColor: isActive
+                    ? isDark
+                      ? 'rgba(140, 224, 154, 0.28)'
+                      : 'rgba(40, 102, 74, 0.22)'
+                    : 'transparent',
                   backgroundColor: isActive
                     ? isDark
-                      ? 'rgba(40, 102, 74, 0.24)'
-                      : '#FFFFFF'
+                      ? 'rgba(40, 102, 74, 0.28)'
+                      : 'rgba(218, 237, 197, 0.45)'
                     : 'transparent',
                   opacity: pressed && !busy ? 0.85 : 1,
+                  ...(Platform.OS === 'web' ? ({ transition: 'all 150ms ease' } as object) : {}),
                 },
-                isActive ? getElevation1(isDark) : undefined,
               ]}
             >
+              <View
+                style={{
+                  width: 3.5,
+                  height: 22,
+                  borderRadius: 2,
+                  backgroundColor: isActive ? palette.green : 'transparent',
+                }}
+              />
               <View
                 style={{
                   width: 34,
                   height: 34,
                   borderRadius: 17,
-                  backgroundColor: isActive ? palette.pale : 'transparent',
+                  backgroundColor: isActive ? (isDark ? 'rgba(140, 224, 154, 0.2)' : palette.leaf) : 'transparent',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
@@ -363,6 +378,7 @@ export function DesktopSideNav({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Switch app language"
+            accessibilityState={{ expanded: langMenuOpen }}
             hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
             onPress={onToggleLangMenu}
             style={{

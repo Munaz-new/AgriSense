@@ -58,6 +58,12 @@ export function TreatmentGuidance({
     };
   }, [observation.id]);
 
+  React.useEffect(() => {
+    stopGuidanceSpeech();
+    setSpeaking(false);
+    setVoiceError('');
+  }, [language]);
+
   if (!guidance) return null;
 
   const localized = localizedTreatmentContent(observation.disease, guidance, lang);
@@ -206,6 +212,8 @@ export function TreatmentGuidance({
         {!guidance.unavailable && canSpeak && (
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={speaking ? localized.stopLabel : localized.listenLabel}
+            accessibilityState={{ selected: speaking }}
             onPress={handleSpeakToggle}
             style={({ pressed }) => [
               {

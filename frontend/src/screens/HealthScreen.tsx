@@ -1,7 +1,7 @@
 import React from 'react';
 import { Platform, Share, Text, View } from 'react-native';
 import { Journal } from '../hooks/useJournal';
-import { progressionLabel, recordLabels, followUpCareReminder, exportFilename, formatPlantReportHtml } from '../recordState';
+import { progressionLabel, recordLabels, formatDiseaseLabel, followUpCareReminder, exportFilename, formatPlantReportHtml } from '../recordState';
 import { colors as fallbackColors, s as fallbackStyles, useTheme } from '../theme';
 import { Button, Field, Title, date } from '../components/UI';
 import { DashboardTable } from '../components/DashboardTable';
@@ -239,7 +239,7 @@ export function HealthScreen({ j }: { j: Journal }) {
                   </Text>
                 </View>
                 <Text style={s.muted}>{obsTime ? date(obsTime) : 'Time unavailable'}</Text>
-                {item.disease && <Text style={[s.body, { fontSize: 13.5, fontWeight: '600' }]}>{item.disease}</Text>}
+                {item.disease && <Text style={[s.body, { fontSize: 13.5, fontWeight: '600' }]}>{formatDiseaseLabel(item.disease)}</Text>}
               </View>
               {hasSeverity ? (
                 <View style={{ height: 9, width: '100%', backgroundColor: trackBg, borderRadius: 5, overflow: 'hidden' }}>

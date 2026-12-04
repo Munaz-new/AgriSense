@@ -15,10 +15,15 @@ export function HomeScreen({ j }: { j: Journal }) {
   const s = theme?.s || fallbackStyles;
   const isDark = theme?.isDark || false;
 
-  const all = Object.values(j.records)
-    .flat()
-    .sort((a, b) => (b.observed_at || b.created_at).localeCompare(a.observed_at || a.created_at));
-  const reminder = followUpCareReminder(j.selected ? j.records[j.selected.id] : undefined);
+  const all = React.useMemo(
+    () =>
+      Object.values(j.records)
+        .flat()
+        .sort((a, b) => (b.observed_at || b.created_at).localeCompare(a.observed_at || a.created_at)),
+    [j.records],
+  );
+  const selectedRecords = j.selected ? j.records[j.selected.id] : undefined;
+  const reminder = React.useMemo(() => followUpCareReminder(selectedRecords), [selectedRecords]);
   const online = Boolean(j.health?.capabilities.record_only);
 
   const cardSurface = colors.cardSurface || '#FFFFFF';
@@ -27,15 +32,17 @@ export function HomeScreen({ j }: { j: Journal }) {
   const botanicalColor = isDark ? '#469E73' : (colors.botanical || '#28664A');
   const leafColor = colors.pale || colors.leaf || '#DAEDC5';
   const stepCardFill = colors.glassStrong || '#FFFFFF';
+  const stepSize = width >= 540 ? 84 : width >= 400 ? 76 : 66;
+  const arrowPadTop = Math.round(stepSize / 2) - 8;
 
   return (
     <>
-      <View style={[s.card, { padding: 18, gap: 16 }]}>
-        <View style={{ gap: 3 }}>
-          <Text accessibilityRole="header" style={s.heading}>
-            Heal your plant
+      <View style={[s.card, { padding: 20, gap: 18 }]}>
+        <View style={{ gap: 4 }}>
+          <Text accessibilityRole="header" style={[s.heading, { fontSize: 19, lineHeight: 25 }]}>
+            Check your plant.
           </Text>
-          <Text style={s.muted}>Check leaves or fruit in three quick steps</Text>
+          <Text style={s.muted}>Follow three simple steps for instant screening and care advice</Text>
         </View>
 
         <View
@@ -43,11 +50,11 @@ export function HomeScreen({ j }: { j: Journal }) {
             flexDirection: 'row',
             alignItems: 'flex-start',
             justifyContent: 'space-between',
-            gap: 4,
+            gap: 6,
             paddingVertical: 4,
           }}
         >
-          <View style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1, alignItems: 'center', gap: 10 }}>
             {ScanStepIllustration ? (
               <ScanStepIllustration
                 step="photo"
@@ -55,17 +62,19 @@ export function HomeScreen({ j }: { j: Journal }) {
                 botanicalColor={botanicalColor}
                 leafColor={leafColor}
                 cardColor={stepCardFill}
-                size={60}
+                size={stepSize}
               />
             ) : null}
-            <Text style={[s.label, { fontSize: 13, lineHeight: 17, textAlign: 'center' }]}>Take a photo</Text>
+            <Text style={[s.label, { fontSize: 13.5, lineHeight: 18, textAlign: 'center', minHeight: 36 }]}>
+              Take a photo
+            </Text>
           </View>
 
-          <View style={{ paddingTop: 22, opacity: 0.55 }}>
+          <View style={{ paddingTop: arrowPadTop, opacity: 0.48 }}>
             <Icon name="arrow" size={16} color={colors.muted} />
           </View>
 
-          <View style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1, alignItems: 'center', gap: 10 }}>
             {ScanStepIllustration ? (
               <ScanStepIllustration
                 step="results"
@@ -73,17 +82,19 @@ export function HomeScreen({ j }: { j: Journal }) {
                 botanicalColor={botanicalColor}
                 leafColor={leafColor}
                 cardColor={stepCardFill}
-                size={60}
+                size={stepSize}
               />
             ) : null}
-            <Text style={[s.label, { fontSize: 13, lineHeight: 17, textAlign: 'center' }]}>See results</Text>
+            <Text style={[s.label, { fontSize: 13.5, lineHeight: 18, textAlign: 'center', minHeight: 36 }]}>
+              See results
+            </Text>
           </View>
 
-          <View style={{ paddingTop: 22, opacity: 0.55 }}>
+          <View style={{ paddingTop: arrowPadTop, opacity: 0.48 }}>
             <Icon name="arrow" size={16} color={colors.muted} />
           </View>
 
-          <View style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1, alignItems: 'center', gap: 10 }}>
             {ScanStepIllustration ? (
               <ScanStepIllustration
                 step="care"
@@ -91,10 +102,12 @@ export function HomeScreen({ j }: { j: Journal }) {
                 botanicalColor={botanicalColor}
                 leafColor={leafColor}
                 cardColor={stepCardFill}
-                size={60}
+                size={stepSize}
               />
             ) : null}
-            <Text style={[s.label, { fontSize: 13, lineHeight: 17, textAlign: 'center' }]}>Get care guidance</Text>
+            <Text style={[s.label, { fontSize: 13.5, lineHeight: 18, textAlign: 'center', minHeight: 36 }]}>
+              Get care guidance
+            </Text>
           </View>
         </View>
 
@@ -263,6 +276,7 @@ export function HomeScreen({ j }: { j: Journal }) {
         <Text style={s.muted}>{j.health?.analysis_message || 'Connect to the backend to check analysis availability.'}</Text>
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Refresh connection status"
           disabled={j.busy}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={() => void j.refresh()}

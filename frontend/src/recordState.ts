@@ -7,7 +7,10 @@ export function formatDiseaseLabel(disease: string | null): string {
     const fruitTitle = fruit.charAt(0).toUpperCase() + fruit.slice(1);
     return status === 'fresh' ? `${fruitTitle} Fruit — Fresh / Healthy` : `${fruitTitle} Fruit — Rotten / Spoiled`;
   }
-  if (!disease.includes('___')) return disease;
+  if (!disease.includes('___')) {
+    const cleaned = disease.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+    return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : 'Disease not assessed';
+  }
   const [rawCrop, rawCondition] = disease.split('___');
   const crop = rawCrop.replace(/,\s*/g, ' ').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
   const condition = rawCondition.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();

@@ -581,12 +581,92 @@ export function localizedTreatmentContent(
 }
 
 const memoryChecklists = new Map<string, number[]>();
+const nativePrefCache = new Map<string, Record<string, unknown>>();
+
+function getNativePrefFs(): {
+  Paths?: { document?: unknown };
+  File?: new (dir: unknown, name: string) => {
+    exists: boolean;
+    textSync?: () => string;
+    write?: (content: string) => void;
+  };
+} | null {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.product === 'ReactNative') {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      return require('expo-file-system');
+    }
+  } catch {
+    // Ignore on Web and pure-Node test runners.
+  }
+  return null;
+}
+
+function readNativePrefMap(filename: string): Record<string, unknown> {
+  const cached = nativePrefCache.get(filename);
+  if (cached) return cached;
+  try {
+    const fs = getNativePrefFs();
+    const docDir = fs?.Paths?.document;
+    if (docDir && fs?.File) {
+      const f = new fs.File(docDir, filename);
+      if (f.exists && typeof f.textSync === 'function') {
+        const parsed = JSON.parse(f.textSync() || '{}');
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          const map = parsed as Record<string, unknown>;
+          nativePrefCache.set(filename, map);
+          return map;
+        }
+      }
+    }
+  } catch {
+    // Ignore storage read errors.
+  }
+  const empty: Record<string, unknown> = {};
+  nativePrefCache.set(filename, empty);
+  return empty;
+}
+
+export function readStoredPref(key: string, filename = 'agrisense-prefs.json'): string | null {
+  try {
+    if (typeof localStorage !== 'undefined') return localStorage.getItem(key);
+  } catch {
+    // Ignore restricted web storage.
+  }
+  const val = readNativePrefMap(filename)[key];
+  return typeof val === 'string' ? val : null;
+}
+
+export function writeStoredPref(key: string, value: string | null, filename = 'agrisense-prefs.json'): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+      return;
+    }
+  } catch {
+    // Ignore restricted web storage.
+  }
+  try {
+    const map = { ...readNativePrefMap(filename) };
+    if (value === null) delete map[key];
+    else map[key] = value;
+    nativePrefCache.set(filename, map);
+    const fs = getNativePrefFs();
+    const docDir = fs?.Paths?.document;
+    if (docDir && fs?.File) {
+      const f = new fs.File(docDir, filename);
+      f.write?.(JSON.stringify(map));
+    }
+  } catch {
+    // Keep session cache on failure.
+  }
+}
 
 export function readChecklist(observationId: string): number[] {
   try {
-    if (typeof localStorage !== 'undefined') {
-      const raw = localStorage.getItem(`agrisense:checklist:${observationId}`);
-      if (!raw) return [];
+    const raw = readStoredPref(`agrisense:checklist:${observationId}`);
+    if (raw) {
       const parsed = JSON.parse(raw);
       return Array.isArray(parsed) ? parsed.filter((n): n is number => Number.isInteger(n)) : [];
     }
@@ -603,9 +683,7 @@ export function toggleChecklistIndex(observationId: string, index: number): numb
   const next = [...current].sort((a, b) => a - b);
   memoryChecklists.set(observationId, next);
   try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(`agrisense:checklist:${observationId}`, JSON.stringify(next));
-    }
+    writeStoredPref(`agrisense:checklist:${observationId}`, JSON.stringify(next));
   } catch {
     // Ignore storage write errors on restricted contexts.
   }
@@ -1186,43 +1264,23 @@ let memLang: GuideLanguage = 'en';
 let memStartOnScan = false;
 
 export function readStoredLanguage(): GuideLanguage {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const val = localStorage.getItem('agrisense:lang') as GuideLanguage | null;
-      if (val && GUIDE_LANGUAGES.some(item => item.code === val)) return val;
-    }
-  } catch {
-    // Ignore storage restriction errors.
-  }
+  const val = readStoredPref('agrisense:lang') as GuideLanguage | null;
+  if (val && GUIDE_LANGUAGES.some(item => item.code === val)) return val;
   return memLang;
 }
 
 export function writeStoredLanguage(lang: GuideLanguage): void {
   memLang = lang;
-  try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem('agrisense:lang', lang);
-  } catch {
-    // Ignore storage restriction errors.
-  }
+  writeStoredPref('agrisense:lang', lang);
 }
 
 export function readStartOnScan(): boolean {
-  try {
-    if (typeof localStorage !== 'undefined') return localStorage.getItem('agrisense:start_on_scan') === '1';
-  } catch {
-    // Ignore storage restriction errors.
-  }
+  const val = readStoredPref('agrisense:start_on_scan');
+  if (val !== null) return val === '1';
   return memStartOnScan;
 }
 
 export function writeStartOnScan(enabled: boolean): void {
   memStartOnScan = enabled;
-  try {
-    if (typeof localStorage !== 'undefined') {
-      if (enabled) localStorage.setItem('agrisense:start_on_scan', '1');
-      else localStorage.removeItem('agrisense:start_on_scan');
-    }
-  } catch {
-    // Ignore storage restriction errors.
-  }
+  writeStoredPref('agrisense:start_on_scan', enabled ? '1' : null);
 }

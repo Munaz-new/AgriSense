@@ -10,20 +10,52 @@ import type { Screen } from '../navigation/BottomNav';
 import { draftStorageAvailable,writeDraft,readDraft,removeDraft } from '../draftStore';
 
 const VALID_LANGUAGES = new Set<GuideLanguage>(['en','kn','hi','mr','ta','te','ml','es']);
-function loadStoredLanguage(): GuideLanguage {
+function readNativePref(key: string): string|null {
   try {
-    if(typeof localStorage!=='undefined') {
-      const val=localStorage.getItem('agrisense:lang') as GuideLanguage|null;
-      if(val&&VALID_LANGUAGES.has(val)) return val;
+    if(typeof localStorage!=='undefined') return localStorage.getItem(key);
+    if(typeof navigator!=='undefined'&&navigator.product==='ReactNative') {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const fs=require('expo-file-system');
+      const docDir=fs?.Paths?.document;
+      if(docDir&&fs?.File) {
+        const f=new fs.File(docDir,'agrisense-prefs.json');
+        if(f.exists&&typeof f.textSync==='function') {
+          const parsed=JSON.parse(f.textSync()||'{}');
+          return typeof parsed?.[key]==='string'? parsed[key]:null;
+        }
+      }
     }
   } catch { /* ignore */ }
+  return null;
+}
+function writeNativePref(key: string,value: string|null) {
+  try {
+    if(typeof localStorage!=='undefined') {
+      if(value===null) localStorage.removeItem(key);
+      else localStorage.setItem(key,value);
+      return;
+    }
+    if(typeof navigator!=='undefined'&&navigator.product==='ReactNative') {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const fs=require('expo-file-system');
+      const docDir=fs?.Paths?.document;
+      if(docDir&&fs?.File) {
+        const f=new fs.File(docDir,'agrisense-prefs.json');
+        const map=f.exists&&typeof f.textSync==='function'? JSON.parse(f.textSync()||'{}'):{};
+        if(value===null) delete map[key];
+        else map[key]=value;
+        f.write?.(JSON.stringify(map));
+      }
+    }
+  } catch { /* ignore */ }
+}
+function loadStoredLanguage(): GuideLanguage {
+  const val=readNativePref('agrisense:lang') as GuideLanguage|null;
+  if(val&&VALID_LANGUAGES.has(val)) return val;
   return 'en';
 }
 function loadStartOnScan(): boolean {
-  try {
-    if(typeof localStorage!=='undefined') return localStorage.getItem('agrisense:start_on_scan')==='1';
-  } catch { /* ignore */ }
-  return false;
+  return readNativePref('agrisense:start_on_scan')==='1';
 }
 
 export function useJournal() {
@@ -320,17 +352,12 @@ export function useJournal() {
 
   function changeLanguage(next: GuideLanguage) {
     setLanguageState(next);
-    try { if(typeof localStorage!=='undefined') localStorage.setItem('agrisense:lang',next); } catch { /* ignore */ }
+    writeNativePref('agrisense:lang',next);
   }
 
   function toggleStartOnScan(next: boolean) {
     setStartOnScanState(next);
-    try {
-      if(typeof localStorage!=='undefined') {
-        if(next) localStorage.setItem('agrisense:start_on_scan','1');
-        else localStorage.removeItem('agrisense:start_on_scan');
-      }
-    } catch { /* ignore */ }
+    writeNativePref('agrisense:start_on_scan',next? '1':null);
   }
 
   async function reclassifyResult(mode: 'leaf'|'fruit',crop: string) {

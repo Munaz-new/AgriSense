@@ -31,11 +31,57 @@ function AgriSenseShell() {
   const activeLangItem = GUIDE_LANGUAGES.find(item => item.code === j.language) || GUIDE_LANGUAGES[0];
 
   useEffect(() => {
-    if (typeof document !== 'undefined' && document.head && !document.head.querySelector('meta[name="referrer"]')) {
-      const meta = document.createElement('meta');
-      meta.name = 'referrer';
-      meta.content = 'no-referrer';
-      document.head.appendChild(meta);
+    if (typeof document !== 'undefined' && document.head) {
+      if (!document.head.querySelector('meta[name="referrer"]')) {
+        const meta = document.createElement('meta');
+        meta.name = 'referrer';
+        meta.content = 'no-referrer';
+        document.head.appendChild(meta);
+      }
+      if (!document.getElementById('agrisense-web-polish')) {
+        const styleEl = document.createElement('style');
+        styleEl.id = 'agrisense-web-polish';
+        styleEl.textContent = `
+          * {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(40, 102, 74, 0.28) transparent;
+          }
+          ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+          }
+          ::-webkit-scrollbar-track {
+            background: transparent;
+          }
+          ::-webkit-scrollbar-thumb {
+            background: rgba(40, 102, 74, 0.26);
+            border-radius: 999px;
+            border: 2px solid transparent;
+            background-clip: content-box;
+          }
+          ::-webkit-scrollbar-thumb:hover {
+            background: rgba(16, 61, 43, 0.48);
+            border: 2px solid transparent;
+            background-clip: content-box;
+          }
+          [role="button"]:focus:not(:focus-visible),
+          [role="tab"]:focus:not(:focus-visible),
+          [role="checkbox"]:focus:not(:focus-visible),
+          [role="link"]:focus:not(:focus-visible),
+          button:focus:not(:focus-visible) {
+            outline: none !important;
+          }
+          [role="button"]:focus-visible,
+          [role="tab"]:focus-visible,
+          [role="checkbox"]:focus-visible,
+          [role="link"]:focus-visible,
+          button:focus-visible {
+            outline: 2px solid #28664A !important;
+            outline-offset: 2px;
+          }
+        `;
+        document.head.appendChild(styleEl);
+      }
     }
   }, []);
 
@@ -79,6 +125,8 @@ function AgriSenseShell() {
           <Pressable
             key={item.code}
             accessibilityRole="button"
+            accessibilityLabel={`Switch language to ${item.label}`}
+            accessibilityState={{ selected: active }}
             onPress={() => {
               j.changeLanguage(item.code);
               setLangMenuOpen(false);
@@ -313,6 +361,7 @@ function AgriSenseShell() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Switch app language"
+              accessibilityState={{ expanded: langMenuOpen }}
               hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
               onPress={() => setLangMenuOpen(!langMenuOpen)}
               style={({ pressed }) => [
@@ -332,7 +381,7 @@ function AgriSenseShell() {
               ]}
             >
               <Icon name="globe" size={15} color={colors.ink} />
-              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.ink }}>
+              <Text maxFontSizeMultiplier={1.25} style={{ fontSize: 12, fontWeight: '700', color: colors.ink }}>
                 {isCompact ? activeLangItem.code.toUpperCase() : activeLangItem.label}
               </Text>
             </Pressable>
@@ -358,7 +407,7 @@ function AgriSenseShell() {
                   backgroundColor: online ? '#22C55E' : colors.muted,
                 }}
               />
-              <Text style={{ fontSize: 12, fontWeight: '700', color: online ? colors.green : colors.muted }}>
+              <Text maxFontSizeMultiplier={1.25} style={{ fontSize: 12, fontWeight: '700', color: online ? colors.green : colors.muted }}>
                 {online ? (isCompact ? 'Ready' : 'AI Ready') : 'Offline'}
               </Text>
             </View>

@@ -192,7 +192,7 @@ export function ObservationCard({
             {o.diagnosis.plant_scientific_name ? ` (${o.diagnosis.plant_scientific_name})` : ''}
           </Text>
           <Text style={s.muted}>
-            Part: {o.diagnosis.plant_part.replace('_', ' ')}
+            Part: {o.diagnosis.plant_part.replace(/_/g, ' ')}
             {o.diagnosis.causal_agent ? ` · Cause: ${o.diagnosis.causal_agent}` : ''}
           </Text>
           {!!o.diagnosis.symptoms?.length && (
@@ -278,10 +278,16 @@ export function ObservationCard({
             {!o.observed_at ? ' · saved' : ''}
           </Text>
           {compact && o.analysis_status === 'completed' && (
-            <Text style={{ fontSize: 13.5, fontWeight: '700', color: isHealthy ? colors.green : colors.amber || '#9A5B13', paddingTop: 2 }}>
-              {labels.disease}
-              {hasConfidence ? ` · ${Number(o.confidence!.toFixed(1))}%` : ''}
-            </Text>
+            <View style={{ gap: 2, paddingTop: 2 }}>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: isHealthy ? colors.green : colors.amber || '#9A5B13' }}>
+                {labels.disease}
+              </Text>
+              {hasConfidence && (
+                <Text style={[s.muted, { fontSize: 12.5, fontWeight: '600' }]}>
+                  Prediction score: {Number(o.confidence!.toFixed(1))}%
+                </Text>
+              )}
+            </View>
           )}
         </View>
       </View>

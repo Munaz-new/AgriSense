@@ -82,7 +82,8 @@ test('observation time remains unknown or explicitly timezone-qualified', () => 
 
 test('real predictions are marked experimental, unvalidated and uncalibrated with no fabricated severity', () => {
   const labels = recordLabels({ analysis_status: 'completed', disease: 'Early_blight', confidence: 72.5, severity: null, is_mock: false });
-  assert.equal(labels.disease, 'Early_blight');
+  assert.equal(labels.disease, 'Early blight');
+  assert.equal(recordLabels({ analysis_status: 'completed', disease: 'Bacterial_spot', confidence: 88, severity: null, is_mock: false }).disease, 'Bacterial spot');
   assert.equal(labels.confidence, '72.5% prediction score (uncalibrated)');
   assert.equal(labels.severity, 'Severity unavailable');
   assert.match(labels.notice, /Experimental AI prediction — not a validated diagnosis/);

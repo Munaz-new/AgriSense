@@ -322,7 +322,7 @@ export function ScanStepIllustration({
   botanicalColor = '#28664A',
   leafColor = '#DAEDC5',
   cardColor = '#FFFFFF',
-  size = 64,
+  size = 80,
 }: {
   step: 'photo' | 'results' | 'care';
   forestColor?: string;
@@ -341,88 +341,142 @@ export function ScanStepIllustration({
   if (step === 'photo') {
     artwork = (
       <>
-        <CircleEl cx="32" cy="32" r="28" fill={leafColor} fillOpacity="0.68" />
-        {/* Viewfinder brackets */}
+        {/* Soft organic agricultural backdrop */}
+        <CircleEl cx="44" cy="44" r="39" fill={leafColor} fillOpacity="0.65" />
+        <CircleEl cx="44" cy="44" r="31" fill={leafColor} fillOpacity="0.45" />
+        {/* Warm sun horizon */}
+        <CircleEl cx="60" cy="27" r="4.5" fill={botanicalColor} fillOpacity="0.24" />
+        {/* Sleek camera viewfinder brackets */}
         <PathEl
-          d="M17 24V19.5A2.5 2.5 0 0 1 19.5 17H24M40 17h4.5A2.5 2.5 0 0 1 47 19.5V24M47 40v4.5A2.5 2.5 0 0 1 44.5 47H40M24 47h-4.5A2.5 2.5 0 0 1 17 44.5V40"
+          d="M21 31V24.5A3.5 3.5 0 0 1 24.5 21H31M57 21h6.5A3.5 3.5 0 0 1 67 24.5V31M67 57v6.5A3.5 3.5 0 0 1 63.5 67H57M31 67h-6.5A3.5 3.5 0 0 1 21 63.5V57"
           stroke={forestColor}
-          strokeWidth="2.2"
+          strokeWidth="2.4"
           strokeLinecap="round"
         />
-        {/* Leaf inside viewfinder */}
+        {/* Stem & primary leaf */}
         <PathEl
-          d="M24 40C23.5 30 30 23.5 40 23C39.5 33.5 33 40 24 40Z"
+          d="M31 58C31 44 40 32 57 30C56 47 45 58 31 58Z"
           fill={botanicalColor}
+          stroke={forestColor}
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <PathEl
+          d="M31 58C38 50 45 43 54 33"
+          stroke="#FFFFFF"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+        <PathEl
+          d="M39 49c-.5-3.5-2-6.5-4.5-8.5M45 43c3.5.5 6.2 1.8 8.2 4"
+          stroke="#FFFFFF"
+          strokeOpacity="0.7"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        {/* Secondary small sprouting leaf */}
+        <PathEl
+          d="M31 58C26 53 25 46 28 41C33 44 35 51 31 58Z"
+          fill={leafColor}
           stroke={forestColor}
           strokeWidth="1.8"
           strokeLinejoin="round"
         />
-        <PathEl
-          d="M24 40C28.5 35.5 33 31 38 25"
-          stroke="#FFFFFF"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
+        <CircleEl cx="53" cy="54" r="2.2" fill={botanicalColor} fillOpacity="0.45" />
       </>
     );
   } else if (step === 'results') {
     artwork = (
       <>
-        <CircleEl cx="32" cy="32" r="28" fill={leafColor} fillOpacity="0.68" />
-        {/* Clean diagnostic phone card */}
+        <CircleEl cx="44" cy="44" r="39" fill={leafColor} fillOpacity="0.65" />
+        <CircleEl cx="44" cy="44" r="31" fill={leafColor} fillOpacity="0.45" />
+        {/* Field diagnostic tablet / card */}
         <RectEl
-          x="19"
-          y="14"
-          width="26"
-          height="36"
-          rx="5"
+          x="24"
+          y="18"
+          width="40"
+          height="52"
+          rx="8"
           fill={cardColor}
           stroke={forestColor}
-          strokeWidth="2"
+          strokeWidth="2.2"
         />
+        {/* Soft scan screen panel */}
+        <RectEl
+          x="29"
+          y="24"
+          width="30"
+          height="22"
+          rx="4.5"
+          fill={leafColor}
+          fillOpacity="0.55"
+        />
+        {/* Leaf inside diagnostic preview */}
         <PathEl
-          d="M26 29C26 24.5 29.5 21 34 21C34 25.5 30.5 29 26 29Z"
+          d="M37 42C36.8 34.5 41.5 29 50 28.5C49.5 36.5 44.5 42 37 42Z"
           fill={botanicalColor}
           stroke={forestColor}
-          strokeWidth="1.4"
+          strokeWidth="1.7"
           strokeLinejoin="round"
         />
-        <CircleEl cx="37" cy="21" r="2.2" fill={botanicalColor} />
-        <PathEl d="M24 35.5h16M24 40.5h11" stroke={forestColor} strokeWidth="2" strokeLinecap="round" />
-        <PathEl d="M24 44.5h14" stroke={botanicalColor} strokeOpacity="0.45" strokeWidth="2" strokeLinecap="round" />
+        <PathEl d="M37 42C41 38 44.5 34.5 48.5 30.2" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
+        {/* AI Sparkle */}
+        <PathEl
+          d="M54 25.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1 1-2.5z"
+          fill={forestColor}
+        />
+        {/* Condition & score bars */}
+        <PathEl d="M30 52h18" stroke={forestColor} strokeWidth="2.4" strokeLinecap="round" />
+        <PathEl d="M30 58h26" stroke={botanicalColor} strokeOpacity="0.35" strokeWidth="3" strokeLinecap="round" />
+        <PathEl d="M30 58h19" stroke={botanicalColor} strokeWidth="3" strokeLinecap="round" />
+        <PathEl d="M30 63.5h14" stroke={forestColor} strokeOpacity="0.45" strokeWidth="2" strokeLinecap="round" />
       </>
     );
   } else {
     artwork = (
       <>
-        <CircleEl cx="32" cy="32" r="28" fill={leafColor} fillOpacity="0.68" />
-        {/* Care bottle & check badge */}
+        <CircleEl cx="44" cy="44" r="39" fill={leafColor} fillOpacity="0.65" />
+        <CircleEl cx="44" cy="44" r="31" fill={leafColor} fillOpacity="0.45" />
+        {/* Crop protection treatment bottle */}
         <RectEl
-          x="21"
-          y="23"
-          width="19"
-          height="24"
-          rx="4"
+          x="25"
+          y="32"
+          width="27"
+          height="35"
+          rx="6"
           fill={cardColor}
+          stroke={forestColor}
+          strokeWidth="2.2"
+        />
+        <RectEl
+          x="32"
+          y="23"
+          width="13"
+          height="9"
+          rx="2.5"
+          fill={botanicalColor}
           stroke={forestColor}
           strokeWidth="2"
         />
-        <RectEl
-          x="26"
-          y="17"
-          width="9"
-          height="6"
-          rx="2"
+        <PathEl d="M38.5 23v-4h5.5" stroke={forestColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        {/* Botanical emblem on bottle */}
+        <PathEl
+          d="M34 55C34 48.5 38.5 44 44.5 43.5C44.5 50 40 55 34 55Z"
+          fill={botanicalColor}
+        />
+        <PathEl d="M34 55c2.5-2.5 5-5 8-8" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
+        {/* Thriving sprout on the right */}
+        <PathEl d="M58 63V48" stroke={forestColor} strokeWidth="2" strokeLinecap="round" />
+        <PathEl
+          d="M58 51C63 50.5 67 47 67 42.5C62.5 42.5 58.5 46 58 51Z"
           fill={botanicalColor}
           stroke={forestColor}
-          strokeWidth="1.8"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
         />
-        <PathEl
-          d="M27.5 37.5C27.5 33.5 30.5 30.5 34.5 30.5C34.5 34.5 31.5 37.5 27.5 37.5Z"
-          fill={botanicalColor}
-        />
-        <CircleEl cx="43" cy="40" r="7.5" fill={forestColor} stroke={cardColor} strokeWidth="2" />
-        <PathEl d="M39.8 40.2l2.1 2.1 4.2-4.3" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        {/* Checkmark badge */}
+        <CircleEl cx="59" cy="29" r="9.5" fill={forestColor} stroke={cardColor} strokeWidth="2.4" />
+        <PathEl d="M55 29.2l2.6 2.6 5.2-5.4" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </>
     );
   }
@@ -437,7 +491,7 @@ export function ScanStepIllustration({
       <SvgEl
         width={size}
         height={size}
-        viewBox="0 0 64 64"
+        viewBox="0 0 88 88"
         fill="none"
         {...(Platform.OS === 'web' ? { 'aria-hidden': true, style: { display: 'block' } } : {})}
       >

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TOMATO_GUIDANCE, MULTI_CROP_GUIDANCE, FRUIT_GUIDANCE, GUIDE_LANGUAGES, getAppStrings, localizedTreatmentContent, readChecklist, readStartOnScan, readStoredLanguage, speakGuidanceText, symptomCheckAndTiming, toggleChecklistIndex, treatmentGuidance, treatmentVideoPath, treatmentVideoSearchUrl, writeStartOnScan, writeStoredLanguage, GUIDANCE_LIMITATIONS } from '../src/treatmentGuidance.ts';
+import { TOMATO_GUIDANCE, MULTI_CROP_GUIDANCE, FRUIT_GUIDANCE, GUIDE_LANGUAGES, getAppStrings, localizedTreatmentContent, readChecklist, readStartOnScan, readStoredLanguage, readStoredPref, speakGuidanceText, symptomCheckAndTiming, toggleChecklistIndex, treatmentGuidance, treatmentVideoPath, treatmentVideoSearchUrl, writeStartOnScan, writeStoredLanguage, writeStoredPref, GUIDANCE_LIMITATIONS } from '../src/treatmentGuidance.ts';
 
 const modelClasses = JSON.parse(readFileSync(new URL('../../model/configs/tomato.json', import.meta.url))).class_names;
 const real = disease => ({ disease, is_mock: false, analysis_status: 'completed' });
@@ -88,4 +88,9 @@ test('localized treatment guidance translates farmer steps cleanly and toggles c
   writeStartOnScan(false);
   const check = symptomCheckAndTiming('Apple___Apple_scab', 'en');
   assert.ok(check && check.symptoms.includes('spots') && check.timing.includes('morning'));
+
+  writeStoredPref('agrisense:test_pref', 'dark');
+  assert.equal(readStoredPref('agrisense:test_pref'), 'dark');
+  writeStoredPref('agrisense:test_pref', null);
+  assert.equal(readStoredPref('agrisense:test_pref'), null);
 });

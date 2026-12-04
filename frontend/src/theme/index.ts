@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Appearance, Platform, StyleSheet, useColorScheme } from 'react-native';
+import { readStoredPref, writeStoredPref } from '../treatmentGuidance';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ThemeMode = 'light' | 'dark';
@@ -123,25 +124,13 @@ export const colors = lightPalette;
 const THEME_STORAGE_KEY = 'agrisense.themePreference';
 
 function readStoredPreference(): ThemePreference {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const val = window.localStorage.getItem(THEME_STORAGE_KEY);
-      if (val === 'light' || val === 'dark' || val === 'system') return val;
-    }
-  } catch {
-    // Ignore storage unavailability
-  }
+  const val = readStoredPref(THEME_STORAGE_KEY);
+  if (val === 'light' || val === 'dark' || val === 'system') return val;
   return 'light';
 }
 
 function writeStoredPreference(pref: ThemePreference): void {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(THEME_STORAGE_KEY, pref);
-    }
-  } catch {
-    // Ignore storage unavailability
-  }
+  writeStoredPref(THEME_STORAGE_KEY, pref);
 }
 
 export function getElevation1(isDark: boolean) {
@@ -502,10 +491,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const sub = AccessibilityInfo?.addEventListener?.('reduceMotionChanged', enabled => {
       setReduceMotion(Boolean(enabled));
     });
+    let webMq: MediaQueryList | null = null;
+    const onWebMqChange = (event: MediaQueryListEvent) => {
+      if (active) setReduceMotion(Boolean(event.matches));
+    };
     if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       try {
-        const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-        if (mq.matches) setReduceMotion(true);
+        webMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (webMq.matches) setReduceMotion(true);
+        webMq.addEventListener?.('change', onWebMqChange);
       } catch {
         // Ignore
       }
@@ -513,6 +507,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
       sub?.remove?.();
+      webMq?.removeEventListener?.('change', onWebMqChange);
     };
   }, []);
 
