@@ -2,10 +2,12 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { AccessibilityInfo, Appearance, Platform, StyleSheet, useColorScheme } from 'react-native';
 import { readStoredPref, writeStoredPref } from '../treatmentGuidance';
 
+export type BrandTheme = 'blue' | 'green';
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ThemeMode = 'light' | 'dark';
 
 export interface ThemePalette {
+  brandTheme: BrandTheme;
   mode: ThemeMode;
   forest: string;
   botanical: string;
@@ -40,90 +42,193 @@ export interface ThemePalette {
   badgeTextGreen: string;
   pillBg: string;
   progressTrack: string;
+  navActiveBg: string;
+  navActiveBorder: string;
+  selectedBg: string;
+  placeholderBorder: string;
+  focusRing: string;
+  stepBorder: string;
 }
 
-// AgriSense Signature Botanical Minimalism Palette
-// Forest: #103D2B | Botanical: #28664A | Leaf: #DAEDC5 | Ivory: #F5F7F0
-export const lightPalette: ThemePalette = {
-  mode: 'light',
-  forest: '#103D2B',
-  botanical: '#28664A',
-  leaf: '#DAEDC5',
-  ivory: '#F5F7F0',
-  green: '#103D2B',
-  greenDark: '#103D2B',
-  greenBright: '#28664A',
-  ink: '#10241A',
-  muted: '#485E52',
-  tertiary: '#6A7F73',
-  paper: '#F5F7F0',
-  shellBg: Platform.OS === 'web' ? 'rgba(245, 247, 240, 0.90)' : '#F5F7F0',
-  canvas: '#ECF0E6',
-  surfaceSoft: Platform.OS === 'web' ? 'rgba(218, 237, 197, 0.28)' : '#EDF3E7',
-  cardSurface: Platform.OS === 'web' ? 'rgba(255, 255, 255, 0.92)' : '#FFFFFF',
-  glassStrong: '#FFFFFF',
-  glassBorder: 'rgba(16, 61, 43, 0.08)',
-  line: 'rgba(16, 61, 43, 0.10)',
-  pale: '#DAEDC5',
-  white: '#FFFFFF',
-  blue: '#0B5CAD',
-  amber: '#8C4E08',
-  amberPaper: '#FDF3E3',
-  amberBorder: '#EFC98E',
-  error: '#9F2B24',
-  errorPaper: '#FDECEB',
-  errorBorder: '#EBB8B4',
-  inputBg: '#FFFFFF',
-  navBg: Platform.OS === 'web' ? 'rgba(255, 255, 255, 0.94)' : '#FFFFFF',
-  heroSubtleText: '#E2F0DA',
-  badgeTextGreen: '#103D2B',
-  pillBg: '#EEF3EA',
-  progressTrack: 'rgba(16, 61, 43, 0.12)',
+const ACCENTS: Record<
+  BrandTheme,
+  Record<
+    ThemeMode,
+    Pick<
+      ThemePalette,
+      | 'forest'
+      | 'botanical'
+      | 'leaf'
+      | 'green'
+      | 'greenDark'
+      | 'greenBright'
+      | 'glassBorder'
+      | 'pale'
+      | 'blue'
+      | 'badgeTextGreen'
+      | 'navActiveBg'
+      | 'navActiveBorder'
+      | 'selectedBg'
+      | 'placeholderBorder'
+      | 'focusRing'
+      | 'stepBorder'
+    >
+  >
+> = {
+  // Default: Apple-inspired Blue theme (#0066CC light / #52AEFF dark foreground)
+  blue: {
+    light: {
+      forest: '#272729',
+      botanical: '#0066CC',
+      leaf: '#E8F2FC',
+      green: '#0066CC',
+      greenDark: '#0055B3',
+      greenBright: '#0066CC',
+      glassBorder: '#DCE5EE',
+      pale: '#E8F2FC',
+      blue: '#0066CC',
+      badgeTextGreen: '#0066CC',
+      navActiveBg: 'rgba(0, 102, 204, 0.09)',
+      navActiveBorder: 'rgba(0, 102, 204, 0.24)',
+      selectedBg: '#F2F7FD',
+      placeholderBorder: 'rgba(0, 102, 204, 0.34)',
+      focusRing: 'rgba(0, 102, 204, 0.20)',
+      stepBorder: 'rgba(0, 102, 204, 0.14)',
+    },
+    dark: {
+      forest: '#272729',
+      botanical: '#0066CC',
+      leaf: 'rgba(82, 174, 255, 0.16)',
+      green: '#52AEFF',
+      greenDark: '#0055B3',
+      greenBright: '#0066CC',
+      glassBorder: 'rgba(255, 255, 255, 0.14)',
+      pale: 'rgba(82, 174, 255, 0.16)',
+      blue: '#52AEFF',
+      badgeTextGreen: '#52AEFF',
+      navActiveBg: 'rgba(82, 174, 255, 0.16)',
+      navActiveBorder: 'rgba(82, 174, 255, 0.32)',
+      selectedBg: 'rgba(82, 174, 255, 0.14)',
+      placeholderBorder: 'rgba(82, 174, 255, 0.36)',
+      focusRing: 'rgba(82, 174, 255, 0.24)',
+      stepBorder: 'rgba(82, 174, 255, 0.24)',
+    },
+  },
+  // Secondary: AgriSense Botanical Forest Green theme (#1F6E4A light / #5CC98D dark foreground)
+  green: {
+    light: {
+      forest: '#1D3327',
+      botanical: '#1F6E4A',
+      leaf: '#EAF3EE',
+      green: '#1F6E4A',
+      greenDark: '#17573A',
+      greenBright: '#1F6E4A',
+      glassBorder: '#DCE5DF',
+      pale: '#EAF3EE',
+      blue: '#1F6E4A',
+      badgeTextGreen: '#1F6E4A',
+      navActiveBg: 'rgba(31, 110, 74, 0.08)',
+      navActiveBorder: 'rgba(31, 110, 74, 0.22)',
+      selectedBg: '#F2F8F5',
+      placeholderBorder: 'rgba(31, 110, 74, 0.34)',
+      focusRing: 'rgba(31, 110, 74, 0.18)',
+      stepBorder: 'rgba(31, 110, 74, 0.14)',
+    },
+    dark: {
+      forest: '#1C2A22',
+      botanical: '#1F6E4A',
+      leaf: 'rgba(92, 201, 141, 0.16)',
+      green: '#5CC98D',
+      greenDark: '#17573A',
+      greenBright: '#1F6E4A',
+      glassBorder: 'rgba(255, 255, 255, 0.14)',
+      pale: 'rgba(92, 201, 141, 0.16)',
+      blue: '#5CC98D',
+      badgeTextGreen: '#5CC98D',
+      navActiveBg: 'rgba(92, 201, 141, 0.14)',
+      navActiveBorder: 'rgba(92, 201, 141, 0.32)',
+      selectedBg: 'rgba(92, 201, 141, 0.14)',
+      placeholderBorder: 'rgba(92, 201, 141, 0.36)',
+      focusRing: 'rgba(92, 201, 141, 0.22)',
+      stepBorder: 'rgba(92, 201, 141, 0.24)',
+    },
+  },
 };
 
-export const darkPalette: ThemePalette = {
-  mode: 'dark',
-  forest: '#103D2B',
-  botanical: '#28664A',
-  leaf: '#DAEDC5',
-  ivory: '#F5F7F0',
-  green: '#8CE09A',
-  greenDark: '#0C2B1E',
-  greenBright: '#28664A',
-  ink: '#F2F5EE',
-  muted: '#B6C7BD',
-  tertiary: '#869B8F',
-  paper: '#0B1611',
-  shellBg: Platform.OS === 'web' ? 'rgba(11, 22, 17, 0.92)' : '#0B1611',
-  canvas: '#060D0A',
-  surfaceSoft: Platform.OS === 'web' ? 'rgba(40, 102, 74, 0.20)' : '#14261D',
-  cardSurface: Platform.OS === 'web' ? 'rgba(19, 34, 27, 0.88)' : '#122119',
-  glassStrong: '#172A20',
-  glassBorder: 'rgba(218, 237, 197, 0.14)',
-  line: 'rgba(218, 237, 197, 0.13)',
-  pale: '#1A3A2B',
-  white: '#122119',
-  blue: '#6BB5FF',
-  amber: '#F8BE58',
-  amberPaper: '#2A2010',
-  amberBorder: 'rgba(248, 190, 88, 0.35)',
-  error: '#F68780',
-  errorPaper: '#2E1617',
-  errorBorder: 'rgba(246, 135, 128, 0.35)',
-  inputBg: '#0E1B15',
-  navBg: Platform.OS === 'web' ? 'rgba(14, 27, 21, 0.94)' : '#101F18',
-  heroSubtleText: '#DAEDC5',
-  badgeTextGreen: '#DAEDC5',
-  pillBg: '#182B22',
-  progressTrack: 'rgba(218, 237, 197, 0.18)',
-};
+export function getPalette(brandTheme: BrandTheme = 'blue', mode: ThemeMode = 'light'): ThemePalette {
+  const accent = ACCENTS[brandTheme][mode];
+  if (mode === 'dark') {
+    return {
+      brandTheme,
+      mode: 'dark',
+      ...accent,
+      ivory: '#F5F5F7',
+      ink: '#FFFFFF',
+      muted: '#CCCCCC',
+      tertiary: '#8E8E93',
+      paper: '#1D1D1F',
+      shellBg: '#1D1D1F',
+      canvas: '#000000',
+      surfaceSoft: '#2A2A2C',
+      cardSurface: '#272729',
+      glassStrong: '#252527',
+      line: 'rgba(255, 255, 255, 0.14)',
+      white: '#272729',
+      amber: '#FF9F0A',
+      amberPaper: '#2C2111',
+      amberBorder: 'rgba(255, 159, 10, 0.35)',
+      error: '#FF6961',
+      errorPaper: '#2F1616',
+      errorBorder: 'rgba(255, 105, 97, 0.35)',
+      inputBg: '#252527',
+      navBg: Platform.OS === 'web' ? 'rgba(29, 29, 31, 0.84)' : '#1D1D1F',
+      heroSubtleText: '#CCCCCC',
+      pillBg: '#2A2A2C',
+      progressTrack: 'rgba(255, 255, 255, 0.14)',
+    };
+  }
+  return {
+    brandTheme,
+    mode: 'light',
+    ...accent,
+    ivory: '#F5F5F7',
+    ink: '#1D1D1F',
+    muted: '#6E6E73',
+    tertiary: '#7A7A7A',
+    paper: '#F5F5F7',
+    shellBg: '#F5F5F7',
+    canvas: '#F5F5F7',
+    surfaceSoft: '#FAFAFC',
+    cardSurface: '#FFFFFF',
+    glassStrong: '#FFFFFF',
+    line: '#E0E0E0',
+    white: '#FFFFFF',
+    amber: '#9A4B00',
+    amberPaper: '#FFF6EB',
+    amberBorder: '#E8C597',
+    error: '#C91F16',
+    errorPaper: '#FFF2F1',
+    errorBorder: '#F2BDB9',
+    inputBg: '#FFFFFF',
+    navBg: Platform.OS === 'web' ? 'rgba(245, 245, 247, 0.84)' : '#F5F5F7',
+    heroSubtleText: '#CCCCCC',
+    pillBg: '#FAFAFC',
+    progressTrack: 'rgba(0, 0, 0, 0.08)',
+  };
+}
 
-// Backwards-compatible default colors export
+export const lightPalette: ThemePalette = getPalette('blue', 'light');
+export const darkPalette: ThemePalette = getPalette('blue', 'dark');
+export const greenLightPalette: ThemePalette = getPalette('green', 'light');
+export const greenDarkPalette: ThemePalette = getPalette('green', 'dark');
+
+// Backwards-compatible default colors export (Apple Blue + Light Mode by default)
 export const colors = lightPalette;
 
 const THEME_STORAGE_KEY = 'agrisense.themePreference';
+const BRAND_THEME_STORAGE_KEY = 'agrisense.brandTheme';
 
-function readStoredPreference(): ThemePreference {
+export function readStoredPreference(): ThemePreference {
   const val = readStoredPref(THEME_STORAGE_KEY);
   if (val === 'light' || val === 'dark' || val === 'system') return val;
   return 'light';
@@ -133,116 +238,75 @@ function writeStoredPreference(pref: ThemePreference): void {
   writeStoredPref(THEME_STORAGE_KEY, pref);
 }
 
-export function getElevation1(isDark: boolean) {
+export function readStoredBrandTheme(): BrandTheme {
+  const val = readStoredPref(BRAND_THEME_STORAGE_KEY);
+  if (val === 'blue' || val === 'green') return val;
+  return 'blue';
+}
+
+function writeStoredBrandTheme(brand: BrandTheme): void {
+  writeStoredPref(BRAND_THEME_STORAGE_KEY, brand);
+}
+
+// Apple spec: zero drop shadows on chrome cards/buttons; frosted blur on sticky bars;
+// single soft shadow reserved exclusively for plant/leaf photography frames.
+export function getElevation1(_isDark: boolean) {
+  return {};
+}
+
+export function getElevation2(_isDark: boolean) {
   return Platform.select({
     web: {
-      boxShadow: isDark
-        ? '0 1px 2px rgba(0, 0, 0, 0.28)'
-        : '0 1px 3px rgba(16, 61, 43, 0.05)',
+      backdropFilter: 'saturate(180%) blur(20px)',
     } as object,
-    ios: {
-      shadowColor: isDark ? '#000000' : '#103D2B',
-      shadowOpacity: isDark ? 0.24 : 0.04,
-      shadowRadius: 4,
-      shadowOffset: { width: 0, height: 1 },
-    },
-    android: { elevation: 1 },
     default: {},
   });
 }
 
-export function getElevation2(isDark: boolean) {
+export function getElevation3(_isDark: boolean) {
   return Platform.select({
     web: {
-      boxShadow: isDark
-        ? '0 8px 24px rgba(0, 0, 0, 0.36)'
-        : '0 6px 20px rgba(16, 61, 43, 0.06), 0 1px 3px rgba(16, 61, 43, 0.03)',
-      backdropFilter: 'blur(16px)',
+      backdropFilter: 'saturate(180%) blur(20px)',
     } as object,
-    ios: {
-      shadowColor: isDark ? '#000000' : '#103D2B',
-      shadowOpacity: isDark ? 0.32 : 0.06,
-      shadowRadius: 12,
-      shadowOffset: { width: 0, height: 4 },
-    },
-    android: { elevation: 2 },
     default: {},
   });
 }
 
-export function getElevation3(isDark: boolean) {
+export function getProductPhotoShadow(isDark: boolean) {
   return Platform.select({
     web: {
-      boxShadow: isDark
-        ? '0 18px 42px rgba(0, 0, 0, 0.56)'
-        : '0 16px 38px rgba(16, 61, 43, 0.09), 0 4px 12px rgba(16, 61, 43, 0.04)',
-      backdropFilter: 'blur(22px)',
+      boxShadow: isDark ? '3px 5px 30px rgba(0, 0, 0, 0.45)' : '3px 5px 30px rgba(0, 0, 0, 0.22)',
     } as object,
     ios: {
-      shadowColor: isDark ? '#000000' : '#103D2B',
-      shadowOpacity: isDark ? 0.42 : 0.12,
-      shadowRadius: 18,
-      shadowOffset: { width: 0, height: 8 },
+      shadowColor: '#000000',
+      shadowOpacity: isDark ? 0.42 : 0.22,
+      shadowRadius: 16,
+      shadowOffset: { width: 3, height: 5 },
     },
-    android: { elevation: 5 },
+    android: { elevation: 4 },
     default: {},
   });
 }
+
+const DISPLAY_FONT = Platform.OS === 'web' ? 'SF Pro Display, -apple-system, BlinkMacSystemFont, system-ui, sans-serif' : undefined;
+const TEXT_FONT = Platform.OS === 'web' ? 'SF Pro Text, -apple-system, BlinkMacSystemFont, system-ui, sans-serif' : undefined;
 
 export function createStyles(p: ThemePalette) {
   const isDark = p.mode === 'dark';
-  const e1 = getElevation1(isDark);
 
   const primaryBtnSurface = Platform.select({
     web: {
-      backgroundImage: isDark
-        ? 'linear-gradient(135deg, #28664A 0%, #1B4E37 100%)'
-        : 'linear-gradient(135deg, #28664A 0%, #103D2B 100%)',
-      boxShadow: isDark
-        ? '0 4px 14px rgba(0, 0, 0, 0.36)'
-        : '0 4px 14px rgba(16, 61, 43, 0.18)',
-      transition: 'transform 160ms ease, opacity 160ms ease',
+      transition: 'transform 140ms ease, opacity 140ms ease',
     } as object,
-    ios: {
-      shadowColor: '#103D2B',
-      shadowOpacity: 0.2,
-      shadowRadius: 8,
-      shadowOffset: { width: 0, height: 3 },
-    },
-    android: { elevation: 2 },
     default: {},
   });
 
-  const heroBg = Platform.select({
-    web: {
-      backgroundImage: isDark
-        ? 'linear-gradient(135deg, #0D2F21 0%, #194A35 100%)'
-        : 'linear-gradient(135deg, #103D2B 0%, #28664A 100%)',
-      boxShadow: isDark
-        ? '0 12px 30px rgba(0, 0, 0, 0.42)'
-        : '0 12px 28px rgba(16, 61, 43, 0.16)',
-    } as object,
-    ios: {
-      shadowColor: '#103D2B',
-      shadowOpacity: 0.18,
-      shadowRadius: 14,
-      shadowOffset: { width: 0, height: 6 },
-    },
-    android: { elevation: 3 },
-    default: {},
-  });
+  const heroBg = {};
 
   return StyleSheet.create({
     safe: {
       flex: 1,
       backgroundColor: p.canvas,
-      ...(Platform.OS === 'web'
-        ? ({
-            backgroundImage: isDark
-              ? 'radial-gradient(circle at 20% 0%, rgba(40, 102, 74, 0.14) 0%, transparent 46%)'
-              : 'radial-gradient(circle at 18% 0%, rgba(218, 237, 197, 0.48) 0%, transparent 48%), radial-gradient(circle at 86% 100%, rgba(40, 102, 74, 0.08) 0%, transparent 44%)',
-          } as object)
-        : {}),
     },
     shell: {
       flex: 1,
@@ -250,7 +314,7 @@ export function createStyles(p: ThemePalette) {
       maxWidth: 520,
       alignSelf: 'center',
       backgroundColor: p.paper,
-      borderColor: p.glassBorder,
+      borderColor: p.line,
       ...(Platform.OS === 'web'
         ? ({
             borderLeftWidth: 1,
@@ -265,13 +329,11 @@ export function createStyles(p: ThemePalette) {
       alignSelf: 'center',
       flexDirection: 'row',
       marginVertical: Platform.OS === 'web' ? 14 : 0,
-      borderRadius: Platform.OS === 'web' ? 22 : 0,
+      borderRadius: Platform.OS === 'web' ? 18 : 0,
       overflow: 'hidden',
       backgroundColor: p.shellBg,
       borderWidth: Platform.OS === 'web' ? 1 : 0,
-      borderColor: isDark ? 'rgba(218, 237, 197, 0.12)' : 'rgba(255, 255, 255, 0.92)',
-      ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(24px)' } as object) : {}),
-      ...getElevation3(isDark),
+      borderColor: p.line,
     },
     page: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32, gap: 16 },
     header: {
@@ -283,153 +345,231 @@ export function createStyles(p: ThemePalette) {
       borderBottomWidth: 1,
       borderColor: p.line,
       backgroundColor: p.navBg,
-      ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px)' } as object) : {}),
+      ...(Platform.OS === 'web' ? ({ backdropFilter: 'saturate(180%) blur(20px)' } as object) : {}),
     },
     brandMark: {
       width: 38,
       height: 38,
-      borderRadius: 12,
-      backgroundColor: isDark ? '#F5F7F0' : '#FFFFFF',
+      borderRadius: 11,
+      backgroundColor: '#FFFFFF',
       borderWidth: 1,
-      borderColor: isDark ? 'rgba(218, 237, 197, 0.25)' : 'rgba(16, 61, 43, 0.08)',
+      borderColor: p.line,
       alignItems: 'center',
       justifyContent: 'center',
-      ...e1,
     },
-    brand: { fontSize: 18, fontWeight: '800', color: p.ink, letterSpacing: -0.45 },
+    brand: {
+      ...(DISPLAY_FONT ? { fontFamily: DISPLAY_FONT } : {}),
+      fontSize: 19,
+      fontWeight: '600',
+      color: p.ink,
+      letterSpacing: -0.35,
+    },
     eyebrow: {
-      fontSize: 11.5,
-      fontWeight: '700',
-      letterSpacing: 0.75,
+      ...(TEXT_FONT ? { fontFamily: TEXT_FONT } : {}),
+      fontSize: 12,
+      fontWeight: '600',
+      letterSpacing: 0.4,
       color: p.muted,
       textTransform: 'uppercase',
     },
-    title: { fontSize: 25, lineHeight: 32, fontWeight: '700', color: p.ink, letterSpacing: -0.6 },
-    heading: { fontSize: 18, lineHeight: 24, fontWeight: '600', color: p.ink, letterSpacing: -0.25 },
-    body: { fontSize: 15.5, lineHeight: 23, color: p.ink, letterSpacing: -0.05 },
-    muted: { fontSize: 13.5, lineHeight: 20, color: p.muted },
+    title: {
+      ...(DISPLAY_FONT ? { fontFamily: DISPLAY_FONT } : {}),
+      fontSize: 28,
+      lineHeight: 33,
+      fontWeight: '600',
+      color: p.ink,
+      letterSpacing: -0.28,
+    },
+    heading: {
+      ...(DISPLAY_FONT ? { fontFamily: DISPLAY_FONT } : {}),
+      fontSize: 21,
+      lineHeight: 26,
+      fontWeight: '600',
+      color: p.ink,
+      letterSpacing: -0.24,
+    },
+    body: {
+      ...(TEXT_FONT ? { fontFamily: TEXT_FONT } : {}),
+      fontSize: 17,
+      lineHeight: 25,
+      fontWeight: '400',
+      color: p.ink,
+      letterSpacing: -0.374,
+    },
+    muted: {
+      ...(TEXT_FONT ? { fontFamily: TEXT_FONT } : {}),
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '400',
+      color: p.muted,
+      letterSpacing: -0.224,
+    },
     card: {
       backgroundColor: p.cardSurface,
       borderRadius: 18,
-      padding: 18,
-      gap: 14,
+      padding: 20,
+      gap: 16,
       borderWidth: 1,
-      borderColor: p.glassBorder,
-      ...e1,
+      borderColor: p.line,
     },
     softCard: {
       backgroundColor: p.surfaceSoft,
       borderRadius: 14,
-      padding: 15,
+      padding: 16,
       gap: 10,
       borderWidth: 1,
       borderColor: p.line,
     },
     selected: {
-      borderColor: p.green,
+      borderColor: p.blue,
       borderWidth: 1.5,
-      backgroundColor: isDark ? 'rgba(40, 102, 74, 0.28)' : 'rgba(218, 237, 197, 0.42)',
+      backgroundColor: p.selectedBg,
     },
     hero: {
       backgroundColor: p.forest,
-      borderRadius: 22,
-      padding: 20,
+      borderRadius: 18,
+      padding: 24,
       gap: 12,
       overflow: 'hidden',
       position: 'relative',
       borderWidth: 1,
-      borderColor: isDark ? 'rgba(218, 237, 197, 0.18)' : 'rgba(255, 255, 255, 0.14)',
+      borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : '#272729',
       ...heroBg,
     },
-    heroTitle: { fontSize: 24, lineHeight: 30, color: '#FFFFFF', fontWeight: '700', letterSpacing: -0.5 },
-    heroBody: { fontSize: 14.5, lineHeight: 21.5, color: p.heroSubtleText, maxWidth: 460 },
+    heroTitle: {
+      ...(DISPLAY_FONT ? { fontFamily: DISPLAY_FONT } : {}),
+      fontSize: 28,
+      lineHeight: 33,
+      color: '#FFFFFF',
+      fontWeight: '600',
+      letterSpacing: -0.28,
+    },
+    heroBody: {
+      ...(TEXT_FONT ? { fontFamily: TEXT_FONT } : {}),
+      fontSize: 17,
+      lineHeight: 24,
+      fontWeight: '400',
+      color: p.heroSubtleText,
+      letterSpacing: -0.224,
+      maxWidth: 480,
+    },
     row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     wrap: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
     flex: { flex: 1, minWidth: 0 },
-    section: { gap: 14 },
+    section: { gap: 16 },
     between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
-    metric: { fontSize: 28, lineHeight: 34, fontWeight: '700', color: p.ink, letterSpacing: -0.75 },
+    metric: {
+      ...(DISPLAY_FONT ? { fontFamily: DISPLAY_FONT } : {}),
+      fontSize: 32,
+      lineHeight: 36,
+      fontWeight: '600',
+      color: p.ink,
+      letterSpacing: -0.374,
+    },
     badge: {
       backgroundColor: p.pale,
       paddingHorizontal: 12,
-      paddingVertical: 6,
+      paddingVertical: 5,
       borderRadius: 9999,
       alignSelf: 'flex-start',
       borderWidth: 1,
       borderColor: p.line,
     },
-    badgeText: { color: p.badgeTextGreen, fontSize: 12.5, fontWeight: '700', letterSpacing: 0.15 },
+    badgeText: {
+      ...(TEXT_FONT ? { fontFamily: TEXT_FONT } : {}),
+      color: p.badgeTextGreen,
+      fontSize: 12,
+      fontWeight: '600',
+      letterSpacing: -0.12,
+    },
     button: {
-      minHeight: 50,
+      minHeight: 48,
       backgroundColor: p.botanical,
-      paddingVertical: 12,
-      paddingHorizontal: 20,
-      borderRadius: 14,
+      paddingVertical: 11,
+      paddingHorizontal: 22,
+      borderRadius: 9999,
       alignItems: 'center',
       justifyContent: 'center',
       flexDirection: 'row',
-      gap: 9,
+      gap: 8,
       ...primaryBtnSurface,
     },
     buttonCompact: {
-      minHeight: 44,
-      paddingVertical: 9,
-      paddingHorizontal: 14,
-      borderRadius: 12,
-      gap: 7,
+      minHeight: 42,
+      paddingVertical: 8,
+      paddingHorizontal: 15,
+      borderRadius: 9999,
+      gap: 6,
     },
-    buttonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15.5, textAlign: 'center', letterSpacing: -0.1 },
-    buttonCompactText: { fontSize: 14, fontWeight: '600' },
+    buttonText: {
+      ...(TEXT_FONT ? { fontFamily: TEXT_FONT } : {}),
+      color: '#FFFFFF',
+      fontWeight: '600',
+      fontSize: 17,
+      textAlign: 'center',
+      letterSpacing: -0.374,
+    },
+    buttonCompactText: { fontSize: 14, fontWeight: '400', letterSpacing: -0.224 },
     secondary: {
       backgroundColor: p.pillBg,
       borderWidth: 1,
       borderColor: p.line,
-      ...(Platform.OS === 'web' ? ({ backgroundImage: 'none', boxShadow: 'none' } as object) : {}),
     },
     secondaryText: { color: p.ink },
     disabled: { opacity: 0.48 },
     field: { gap: 7 },
-    label: { fontSize: 14.5, fontWeight: '600', color: p.ink },
+    label: {
+      ...(TEXT_FONT ? { fontFamily: TEXT_FONT } : {}),
+      fontSize: 14,
+      fontWeight: '600',
+      letterSpacing: -0.224,
+      color: p.ink,
+    },
     input: {
+      ...(TEXT_FONT ? { fontFamily: TEXT_FONT } : {}),
       minHeight: 48,
-      paddingHorizontal: 15,
+      paddingHorizontal: 20,
       paddingVertical: 11,
-      borderRadius: 13,
+      borderRadius: 9999,
       borderWidth: 1,
       borderColor: p.line,
       backgroundColor: p.inputBg,
       color: p.ink,
-      fontSize: 15.5,
+      fontSize: 17,
     },
     notice: {
+      ...(TEXT_FONT ? { fontFamily: TEXT_FONT } : {}),
       backgroundColor: p.surfaceSoft,
-      borderRadius: 13,
+      borderRadius: 12,
       padding: 14,
       color: p.ink,
-      fontSize: 13.5,
-      lineHeight: 20.5,
+      fontSize: 14,
+      lineHeight: 20,
+      letterSpacing: -0.224,
       borderWidth: 1,
       borderColor: p.line,
     },
     error: {
+      ...(TEXT_FONT ? { fontFamily: TEXT_FONT } : {}),
       backgroundColor: p.errorPaper,
       color: p.error,
       padding: 14,
-      borderRadius: 13,
+      borderRadius: 12,
       fontSize: 14,
-      lineHeight: 20.5,
+      lineHeight: 20,
+      letterSpacing: -0.224,
       borderWidth: 1,
       borderColor: p.errorBorder,
     },
-    photo: { width: '100%', height: 240, borderRadius: 15, backgroundColor: p.pale, resizeMode: 'cover' },
-    thumbnail: { width: 62, height: 62, borderRadius: 14, backgroundColor: p.pale },
+    photo: { width: '100%', height: 240, borderRadius: 14, backgroundColor: p.pale, resizeMode: 'cover' },
+    thumbnail: { width: 62, height: 62, borderRadius: 12, backgroundColor: p.pale },
     placeholder: {
       minHeight: 214,
       backgroundColor: p.surfaceSoft,
       borderRadius: 18,
       borderWidth: 1.5,
       borderStyle: 'dashed',
-      borderColor: isDark ? 'rgba(140, 224, 154, 0.36)' : 'rgba(40, 102, 74, 0.34)',
+      borderColor: p.placeholderBorder,
       justifyContent: 'center',
       alignItems: 'center',
       gap: 10,
@@ -448,6 +588,8 @@ export function createStyles(p: ThemePalette) {
 export const s = createStyles(lightPalette);
 
 export interface AppTheme {
+  brandTheme: BrandTheme;
+  setBrandTheme: (theme: BrandTheme) => void;
   preference: ThemePreference;
   setPreference: (pref: ThemePreference) => void;
   toggleDark: () => void;
@@ -460,6 +602,8 @@ export interface AppTheme {
 }
 
 const defaultTheme: AppTheme = {
+  brandTheme: 'blue',
+  setBrandTheme: () => {},
   preference: 'light',
   setPreference: () => {},
   toggleDark: () => {},
@@ -475,10 +619,12 @@ const ThemeContext = createContext<AppTheme>(defaultTheme);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme?.() ?? Appearance?.getColorScheme?.() ?? 'light';
+  const [brandTheme, setBrandThemeState] = useState<BrandTheme>(readStoredBrandTheme);
   const [preference, setPreferenceState] = useState<ThemePreference>(readStoredPreference);
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
+    setBrandThemeState(readStoredBrandTheme());
     setPreferenceState(readStoredPreference());
     let active = true;
     try {
@@ -511,6 +657,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const setBrandTheme = (next: BrandTheme) => {
+    setBrandThemeState(next);
+    writeStoredBrandTheme(next);
+  };
+
   const setPreference = (next: ThemePreference) => {
     setPreferenceState(next);
     writeStoredPreference(next);
@@ -518,11 +669,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const mode: ThemeMode = preference === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : preference;
   const isDark = mode === 'dark';
-  const palette = isDark ? darkPalette : lightPalette;
+  const palette = useMemo(() => getPalette(brandTheme, mode), [brandTheme, mode]);
 
   const value = useMemo<AppTheme>(() => {
     const computedStyles = createStyles(palette);
     return {
+      brandTheme,
+      setBrandTheme,
       preference,
       setPreference,
       toggleDark: () => setPreference(isDark ? 'light' : 'dark'),
@@ -533,7 +686,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       colors: palette,
       s: computedStyles,
     };
-  }, [preference, mode, isDark, reduceMotion, palette]);
+  }, [brandTheme, preference, mode, isDark, reduceMotion, palette]);
 
   return React.createElement(ThemeContext.Provider, { value }, children);
 }

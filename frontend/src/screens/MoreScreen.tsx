@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Journal } from '../hooks/useJournal';
-import { colors as fallbackColors, s as fallbackStyles, type ThemePreference, useTheme } from '../theme';
+import { colors as fallbackColors, s as fallbackStyles, type BrandTheme, type ThemePreference, useTheme } from '../theme';
 import { Title, Button, Field, BrandLogo } from '../components/UI';
 import { BotanicalIllustration, Icon } from '../components/Icon';
 import { getAppStrings } from '../treatmentGuidance';
@@ -38,6 +38,8 @@ export function MoreScreen({ j }: { j: Journal }) {
   const theme = useTheme?.();
   const colors = theme?.palette || fallbackColors;
   const s = theme?.s || fallbackStyles;
+  const isDark = theme?.isDark || false;
+  const brandTheme = theme?.brandTheme || 'blue';
   const preference = theme?.preference || 'light';
 
   const [open, setOpen] = useState<string | null>('About AgriSense');
@@ -47,16 +49,16 @@ export function MoreScreen({ j }: { j: Journal }) {
   const [visionStatus, setVisionStatus] = useState('');
   const strings = getAppStrings(j.language || 'en');
 
-  const softSurface = colors.surfaceSoft || '#F3F7F4';
-  const pillBg = colors.pillBg || '#F3F6F3';
-  const glassBorder = colors.glassBorder || '#CBE0D2';
+  const softSurface = colors.surfaceSoft || '#FAFAFC';
+  const pillBg = colors.pillBg || '#FAFAFC';
+  const glassBorder = colors.glassBorder || '#DCE5EE';
 
   return (
     <>
       <Title title="A little more" subtitle="Get to know your plant journal." />
       <View style={s.hero}>
         <View accessible={false} style={{ position: 'absolute', right: -10, top: -6 }}>
-          {BotanicalIllustration ? <BotanicalIllustration color={colors.leaf || '#DAEDC5'} size={126} opacity={0.22} /> : null}
+          {BotanicalIllustration ? <BotanicalIllustration color={colors.green} size={126} opacity={0.22} /> : null}
         </View>
         <View
           style={{
@@ -71,7 +73,7 @@ export function MoreScreen({ j }: { j: Journal }) {
             justifyContent: 'center',
           }}
         >
-          {BrandLogo ? <BrandLogo size={68} full /> : <Icon name="plants" size={28} color="#17593E" />}
+          {BrandLogo ? <BrandLogo size={68} full /> : <Icon name="plants" size={28} color={colors.green} />}
         </View>
         <Text style={s.heroTitle}>Rooted in observation.</Text>
         <Text style={s.heroBody}>An honest record today. A foundation for understanding tomorrow.</Text>
@@ -84,26 +86,83 @@ export function MoreScreen({ j }: { j: Journal }) {
             <Text style={s.heading}>Theme &amp; Display Mode</Text>
           </View>
         </View>
-        <Text style={s.muted}>Switch between DesignCode Light Glass, Dark Glass, or match your device setting.</Text>
-        <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel="Select color theme">
-          {([
-            { id: 'light', label: 'Light', icon: 'sun' as const },
-            { id: 'dark', label: 'Dark', icon: 'moon' as const },
-            { id: 'system', label: 'System', icon: 'sliders' as const },
-          ] as { id: ThemePreference; label: string; icon: 'sun' | 'moon' | 'sliders' }[]).map(opt => {
-            const active = preference === opt.id;
-            return (
-              <Button
-                key={opt.id}
-                title={opt.label}
-                icon={opt.icon}
-                compact
-                selected={active}
-                secondary={!active}
-                onPress={() => theme?.setPreference?.(opt.id)}
-              />
-            );
-          })}
+        <Text style={s.muted}>
+          Choose Apple Blue (default) or Botanical Green, and switch between Light, Dark, or System display modes.
+        </Text>
+
+        <View style={{ gap: 8 }}>
+          <Text style={s.label}>Color Theme</Text>
+          <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel="Select color accent theme">
+            {([
+              { id: 'blue', label: 'Apple Blue', swatch: isDark ? '#52AEFF' : '#0066CC' },
+              { id: 'green', label: 'Botanical Green', swatch: isDark ? '#5CC98D' : '#1F6E4A' },
+            ] as { id: BrandTheme; label: string; swatch: string }[]).map(opt => {
+              const active = brandTheme === opt.id;
+              return (
+                <Pressable
+                  key={opt.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Theme: ${opt.label}`}
+                  accessibilityState={{ selected: active }}
+                  onPress={() => theme?.setBrandTheme?.(opt.id)}
+                  style={({ pressed }) => [
+                    s.button,
+                    s.buttonCompact,
+                    s.secondary,
+                    active && {
+                      backgroundColor: colors.pale,
+                      borderColor: colors.green,
+                      borderWidth: 1.5,
+                    },
+                    { opacity: pressed ? 0.85 : 1 },
+                  ]}
+                >
+                  <View
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: 5,
+                      backgroundColor: opt.swatch,
+                    }}
+                  />
+                  <Text
+                    style={[
+                      s.buttonText,
+                      s.buttonCompactText,
+                      s.secondaryText,
+                      active && { color: colors.green, fontWeight: '700' },
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={{ gap: 8 }}>
+          <Text style={s.label}>Display Mode</Text>
+          <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel="Select display mode">
+            {([
+              { id: 'light', label: 'Light', icon: 'sun' as const },
+              { id: 'dark', label: 'Dark', icon: 'moon' as const },
+              { id: 'system', label: 'System', icon: 'sliders' as const },
+            ] as { id: ThemePreference; label: string; icon: 'sun' | 'moon' | 'sliders' }[]).map(opt => {
+              const active = preference === opt.id;
+              return (
+                <Button
+                  key={opt.id}
+                  title={opt.label}
+                  icon={opt.icon}
+                  compact
+                  selected={active}
+                  secondary={!active}
+                  onPress={() => theme?.setPreference?.(opt.id)}
+                />
+              );
+            })}
+          </View>
         </View>
       </View>
 
@@ -126,7 +185,7 @@ export function MoreScreen({ j }: { j: Journal }) {
                   width: 34,
                   height: 34,
                   borderRadius: 17,
-                  backgroundColor: isOpen ? (colors.pale || '#DAEDC5') : pillBg,
+                  backgroundColor: isOpen ? (colors.pale || '#E8F2FC') : pillBg,
                   alignItems: 'center',
                   justifyContent: 'center',
                   transform: [{ rotate: isOpen ? '90deg' : '0deg' }],

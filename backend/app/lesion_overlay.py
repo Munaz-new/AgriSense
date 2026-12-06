@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 from threading import Lock
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 _OVERLAY_LOCKS: dict[str, Lock] = {}
 _OVERLAY_LOCKS_GUARD = Lock()
@@ -68,7 +68,7 @@ def get_or_create_lesion_overlay(
             return target
         raw = source_path.read_bytes()
         with Image.open(BytesIO(raw)) as opened:
-            rgb = opened.convert('RGB')
+            rgb = ImageOps.exif_transpose(opened).convert('RGB')
         # Cap dimensions slightly for fast rendering on very large uploads while preserving aspect ratio.
         rgb.thumbnail((960, 960), Image.Resampling.LANCZOS)
         segmenter = _get_segmenter()

@@ -38,13 +38,19 @@ function AgriSenseShell() {
         meta.content = 'no-referrer';
         document.head.appendChild(meta);
       }
-      if (!document.getElementById('agrisense-web-polish')) {
-        const styleEl = document.createElement('style');
+      let styleEl = document.getElementById('agrisense-web-polish') as HTMLStyleElement | null;
+      if (!styleEl) {
+        styleEl = document.createElement('style');
         styleEl.id = 'agrisense-web-polish';
-        styleEl.textContent = `
+        document.head.appendChild(styleEl);
+      }
+      const thumbIdle = isDark ? 'rgba(255, 255, 255, 0.24)' : 'rgba(29, 29, 31, 0.22)';
+      const thumbHover = isDark ? 'rgba(255, 255, 255, 0.42)' : 'rgba(29, 29, 31, 0.42)';
+      const focusRingColor = colors.green;
+      styleEl.textContent = `
           * {
             scrollbar-width: thin;
-            scrollbar-color: rgba(40, 102, 74, 0.28) transparent;
+            scrollbar-color: ${thumbIdle} transparent;
           }
           ::-webkit-scrollbar {
             width: 8px;
@@ -54,19 +60,20 @@ function AgriSenseShell() {
             background: transparent;
           }
           ::-webkit-scrollbar-thumb {
-            background: rgba(40, 102, 74, 0.26);
+            background: ${thumbIdle};
             border-radius: 999px;
             border: 2px solid transparent;
             background-clip: content-box;
           }
           ::-webkit-scrollbar-thumb:hover {
-            background: rgba(16, 61, 43, 0.48);
+            background: ${thumbHover};
             border: 2px solid transparent;
             background-clip: content-box;
           }
           [role="button"]:focus:not(:focus-visible),
           [role="tab"]:focus:not(:focus-visible),
           [role="checkbox"]:focus:not(:focus-visible),
+          [role="radio"]:focus:not(:focus-visible),
           [role="link"]:focus:not(:focus-visible),
           button:focus:not(:focus-visible) {
             outline: none !important;
@@ -74,16 +81,15 @@ function AgriSenseShell() {
           [role="button"]:focus-visible,
           [role="tab"]:focus-visible,
           [role="checkbox"]:focus-visible,
+          [role="radio"]:focus-visible,
           [role="link"]:focus-visible,
           button:focus-visible {
-            outline: 2px solid #28664A !important;
+            outline: 2px solid ${focusRingColor} !important;
             outline-offset: 2px;
           }
         `;
-        document.head.appendChild(styleEl);
-      }
     }
-  }, []);
+  }, [isDark, colors.green]);
 
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
@@ -157,9 +163,9 @@ function AgriSenseShell() {
       style={{ flex: 1 }}
       contentContainerStyle={[
         s.page,
-        isWide && { paddingHorizontal: isDesktop ? 36 : 26, paddingTop: 26, paddingBottom: 40, gap: 20 },
+        isWide && { paddingHorizontal: isDesktop ? 32 : 24, paddingTop: 26, paddingBottom: 44, gap: 18 },
         !isDesktop && { paddingBottom: 24 },
-        isDesktop && { maxWidth: 940, width: '100%', alignSelf: 'center' },
+        isDesktop && { maxWidth: 960, width: '100%', alignSelf: 'center' },
       ]}
       keyboardShouldPersistTaps="handled"
     >
@@ -338,7 +344,7 @@ function AgriSenseShell() {
                 )}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: online ? '#10B981' : colors.muted }} />
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: online ? '#28CD41' : colors.muted }} />
                 <Text style={[s.muted, { fontWeight: '600' }]}>{online ? 'Vision Engine Connected' : 'Connecting…'}</Text>
               </View>
             </View>
@@ -352,9 +358,9 @@ function AgriSenseShell() {
             <View style={s.brandMark}>
               <BrandLogo size={25} />
             </View>
-            <Text style={[s.brand, isCompact && { fontSize: 16 }]}>
-              <Text style={{ color: isDark ? '#E8F7EE' : '#0B3B24' }}>Agri</Text>
-              <Text style={{ color: isDark ? '#4ADE80' : '#43A428' }}>Sense</Text>
+            <Text maxFontSizeMultiplier={1.25} style={[s.brand, isCompact && { fontSize: 16 }]}>
+              <Text style={{ color: isDark ? '#FFFFFF' : '#1D1D1F' }}>Agri</Text>
+              <Text style={{ color: colors.green }}>Sense</Text>
             </Text>
             <View style={s.flex} />
             <ThemePillToggle single />
@@ -390,7 +396,7 @@ function AgriSenseShell() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 5,
-                backgroundColor: online ? colors.pale : colors.pillBg,
+                backgroundColor: colors.pillBg,
                 borderWidth: 1,
                 borderColor: colors.line,
                 paddingHorizontal: 10,
@@ -404,10 +410,10 @@ function AgriSenseShell() {
                   width: 7,
                   height: 7,
                   borderRadius: 4,
-                  backgroundColor: online ? '#22C55E' : colors.muted,
+                  backgroundColor: online ? '#28CD41' : colors.muted,
                 }}
               />
-              <Text maxFontSizeMultiplier={1.25} style={{ fontSize: 12, fontWeight: '700', color: online ? colors.green : colors.muted }}>
+              <Text maxFontSizeMultiplier={1.25} style={{ fontSize: 12, fontWeight: '600', color: colors.ink }}>
                 {online ? (isCompact ? 'Ready' : 'AI Ready') : 'Offline'}
               </Text>
             </View>

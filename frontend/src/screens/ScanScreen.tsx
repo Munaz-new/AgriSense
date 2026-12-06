@@ -3,7 +3,7 @@ import { canAnalyzeCrop, isApple, isTomato } from '../recordState';
 import { Image, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Journal } from '../hooks/useJournal';
 import { API_URL, SoilCondition } from '../api';
-import { colors as fallbackColors, s as fallbackStyles, useTheme } from '../theme';
+import { colors as fallbackColors, getProductPhotoShadow, s as fallbackStyles, useTheme } from '../theme';
 import { Button, Field, Badge } from '../components/UI';
 import { PlantPicker } from '../components/PlantPicker';
 import { Icon } from '../components/Icon';
@@ -15,6 +15,7 @@ export function ScanScreen({ j }: { j: Journal }) {
   const theme = useTheme?.();
   const colors = theme?.palette || fallbackColors;
   const s = theme?.s || fallbackStyles;
+  const isDark = theme?.isDark || false;
   const [cropOverrideOpen, setCropOverrideOpen] = useState(false);
   const strings = getAppStrings(j.language || 'en');
 
@@ -54,7 +55,7 @@ export function ScanScreen({ j }: { j: Journal }) {
         </View>
 
         {j.image ? (
-          <View style={{ borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: borderLine }}>
+          <View style={[{ borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: borderLine }, getProductPhotoShadow?.(isDark) || {}]}>
             <Image
               key={`${j.imageRevision}:${j.image.uri}`}
               accessibilityLabel="Selected plant photo"
@@ -93,7 +94,7 @@ export function ScanScreen({ j }: { j: Journal }) {
           <View style={isPhone ? undefined : { flex: 1 }}>
             <Button
               title={j.image ? strings.retakePhoto : strings.takePhoto}
-              icon="scan"
+              icon="camera"
               disabled={j.locked}
               onPress={() => void j.pick(true)}
             />

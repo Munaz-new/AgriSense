@@ -152,6 +152,10 @@ class GeminiVisionAnalyzer:
                         json.dumps({'api_key': cleaned_key, 'model': cleaned_model}, indent=2),
                         encoding='utf-8',
                     )
+                    try:
+                        os.chmod(tmp, 0o600)
+                    except OSError:
+                        pass
                     tmp.replace(self._config_path)
         return self.status()
 

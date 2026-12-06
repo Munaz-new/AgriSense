@@ -756,6 +756,17 @@ def create_app(database_path: Path | None = None, upload_dir: Path | None = None
 
             diagnosis_details: DiagnosisDetails | None = None
             with inference_lock:
+                # Re-check inside lock so concurrent slow-network retries never double-run AI inference.
+                with connect(database_path) as db:
+                    existing_obs = db.execute(
+                        'SELECT * FROM observations WHERE request_id = ? ORDER BY created_at, id LIMIT 1',
+                        (request_id,),
+                    ).fetchone()
+                    if existing_obs is not None:
+                        existing_dict = dict(existing_obs)
+                        existing_dict['diagnosis'] = load_diagnosis(upload_dir, existing_dict['id'])
+                        existing_plant = dict(db.execute('SELECT * FROM plants WHERE id = ?', (existing_obs['plant_id'],)).fetchone())
+                        return existing_plant, existing_dict, normalize_crop_label(existing_plant.get('crop_name')) or 'tomato', False, True
                 supported_fruits = set(getattr(fruit_predictor, 'supported_fruits', ())) if fruit_predictor is not None else set()
                 if scan_type == 'fruit' and not vision_analyzer.is_configured() and (
                     fruit_predictor is None or (requested_crop and requested_crop not in supported_fruits)

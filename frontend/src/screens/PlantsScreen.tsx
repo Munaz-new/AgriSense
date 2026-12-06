@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Journal } from '../hooks/useJournal';
 import { API_URL } from '../api';
-import { colors as fallbackColors, s as fallbackStyles, useTheme } from '../theme';
+import { colors as fallbackColors, getProductPhotoShadow, s as fallbackStyles, useTheme } from '../theme';
 import { Button, Badge, Field, Title, date } from '../components/UI';
 import { Icon } from '../components/Icon';
 
 export function PlantsScreen({ j }: { j: Journal }) {
+  const { width } = typeof useWindowDimensions === 'function' ? useWindowDimensions() : { width: 390 };
+  const isWideGrid = width >= 760;
   const theme = useTheme?.();
   const colors = theme?.palette || fallbackColors;
   const s = theme?.s || fallbackStyles;
@@ -114,13 +116,15 @@ export function PlantsScreen({ j }: { j: Journal }) {
         </Text>
       )}
 
-      <Button
-        title={adding ? 'Close plant form' : 'Add Plant'}
-        icon={adding ? undefined : 'plus'}
-        secondary={adding}
-        disabled={j.locked}
-        onPress={() => setAdding(!adding)}
-      />
+      <View style={isWideGrid ? { alignSelf: 'flex-start', minWidth: 220 } : undefined}>
+        <Button
+          title={adding ? 'Close plant form' : 'Add Plant'}
+          icon={adding ? undefined : 'plus'}
+          secondary={adding}
+          disabled={j.locked}
+          onPress={() => setAdding(!adding)}
+        />
+      </View>
 
       {adding && (
         <View style={[s.card, { borderColor: glassBorder, backgroundColor: softSurface }]}>
@@ -191,205 +195,234 @@ export function PlantsScreen({ j }: { j: Journal }) {
         </View>
       )}
 
-      {j.plants.map(plant => {
-        const items = j.records[plant.id];
-        const latest = items?.[items.length - 1];
-        const isSelected = j.selected?.id === plant.id;
-        return (
-          <View key={plant.id} style={[s.card, isSelected && s.selected]}>
-            <View style={s.row}>
-              {latest ? (
-                <Image
-                  accessibilityLabel={`Latest photo of ${plant.name}`}
-                  source={{ uri: `${API_URL}${latest.image_path}` }}
-                  style={s.thumbnail}
-                />
-              ) : (
-                <View style={[s.thumbnail, { justifyContent: 'center', alignItems: 'center' }]}>
-                  <Icon name="plants" size={30} color={colors.green} active />
+      {(() => {
+        const renderCard = (plant: (typeof j.plants)[number]) => {
+          const items = j.records[plant.id];
+          const latest = items?.[items.length - 1];
+          const isSelected = j.selected?.id === plant.id;
+          return (
+            <View key={plant.id} style={[s.card, isSelected && s.selected, { flex: 1, justifyContent: 'space-between' }]}>
+              <View style={{ gap: 12 }}>
+                <View style={s.row}>
+                  {latest ? (
+                    <View style={[{ borderRadius: 12, overflow: 'hidden' }, getProductPhotoShadow?.(isDark) || {}]}>
+                      <Image
+                        accessibilityLabel={`Latest photo of ${plant.name}`}
+                        source={{ uri: `${API_URL}${latest.image_path}` }}
+                        style={s.thumbnail}
+                      />
+                    </View>
+                  ) : (
+                    <View style={[s.thumbnail, { justifyContent: 'center', alignItems: 'center' }]}>
+                      <Icon name="plants" size={30} color={colors.green} active />
+                    </View>
+                  )}
+                  <View style={[s.flex, { gap: 4 }]}>
+                    <View style={s.between}>
+                      <Text style={s.heading} numberOfLines={2}>{plant.name}</Text>
+                      {isSelected && <Badge>Selected</Badge>}
+                    </View>
+                    <Text style={s.muted}>Crop: {plant.crop_name || 'Not recorded'}</Text>
+                    <Text style={s.muted}>
+                      {items ? `${items.length} observations` : 'Records unavailable'}
+                      {latest ? ` · Latest ${date(latest.observed_at || latest.created_at)}` : ` · Added ${date(plant.created_at)}`}
+                    </Text>
+                  </View>
                 </View>
-              )}
-              <View style={[s.flex, { gap: 4 }]}>
-                <View style={s.between}>
-                  <Text style={s.heading}>{plant.name}</Text>
-                  {isSelected && <Badge>Selected</Badge>}
+
+                <View style={s.divider} />
+
+                <View style={s.wrap}>
+                  <Button
+                    title={isSelected ? 'Selected plant' : `Select ${plant.name}`}
+                    secondary
+                    compact
+                    disabled={j.locked || isSelected}
+                    onPress={() => j.selectPlant(plant)}
+                  />
+                  {editing !== plant.id && (
+                    <Button
+                      title={`Edit crop for ${plant.name}`}
+                      secondary
+                      compact
+                      disabled={j.locked}
+                      onPress={() => {
+                        setEditing(plant.id);
+                        const normalizedCrop = plant.crop_name?.trim().toLowerCase();
+                        setEditChoice(
+                          normalizedCrop === 'tomato'
+                            ? 'tomato'
+                            : normalizedCrop === 'apple'
+                              ? 'apple'
+                              : plant.crop_name
+                                ? 'other'
+                                : 'unknown',
+                        );
+                        setEditOther(
+                          normalizedCrop === 'tomato' || normalizedCrop === 'apple' ? '' : plant.crop_name || '',
+                        );
+                      }}
+                    />
+                  )}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete ${plant.name}`}
+                    disabled={j.locked}
+                    onPress={() => {
+                      setDeleteMessage('');
+                      setDeleteTarget({ id: plant.id, name: plant.name, observations: items?.length ?? null });
+                    }}
+                    style={({ pressed }) => [
+                      {
+                        minHeight: 42,
+                        paddingHorizontal: 15,
+                        borderRadius: 9999,
+                        borderWidth: 1,
+                        borderColor: colors.errorBorder || 'rgba(166,58,50,0.2)',
+                        backgroundColor: colors.errorPaper || '#FDF4F3',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        opacity: j.locked || pressed ? 0.7 : 1,
+                      },
+                    ]}
+                  >
+                    <Icon name="trash" color={colors.error} size={15} />
+                    <Text style={[s.secondaryText, { color: colors.error, fontSize: 13, fontWeight: '600' }]}>Delete</Text>
+                  </Pressable>
                 </View>
-                <Text style={s.muted}>Crop: {plant.crop_name || 'Not recorded'}</Text>
-                <Text style={s.muted}>
-                  {items ? `${items.length} observations` : 'Records unavailable'}
-                  {latest ? ` · Latest ${date(latest.observed_at || latest.created_at)}` : ` · Added ${date(plant.created_at)}`}
-                </Text>
+
+                {editing === plant.id && (
+                  <View style={[s.card, { backgroundColor: softSurface }]}>
+                    <Text style={s.notice}>
+                      Changing this label updates the existing plant and its history. Choose Tomato or Apple only if you have
+                      confirmed this plant matches that crop.
+                    </Text>
+                    <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel={`Choose crop for ${plant.name}`}>
+                      <Button
+                        title="Tomato"
+                        compact
+                        selected={editChoice === 'tomato'}
+                        secondary={editChoice !== 'tomato'}
+                        disabled={j.locked}
+                        onPress={() => setEditChoice('tomato')}
+                      />
+                      <Button
+                        title="Apple"
+                        compact
+                        selected={editChoice === 'apple'}
+                        secondary={editChoice !== 'apple'}
+                        disabled={j.locked}
+                        onPress={() => setEditChoice('apple')}
+                      />
+                      <Button
+                        title="Other crop"
+                        compact
+                        selected={editChoice === 'other'}
+                        secondary={editChoice !== 'other'}
+                        disabled={j.locked}
+                        onPress={() => setEditChoice('other')}
+                      />
+                      <Button
+                        title="Not recorded"
+                        compact
+                        selected={editChoice === 'unknown'}
+                        secondary={editChoice !== 'unknown'}
+                        disabled={j.locked}
+                        onPress={() => setEditChoice('unknown')}
+                      />
+                    </View>
+                    {editChoice === 'other' && (
+                      <Field
+                        label={`Other crop name for ${plant.name}`}
+                        value={editOther}
+                        setValue={setEditOther}
+                        disabled={j.locked}
+                      />
+                    )}
+                    <Button
+                      title={
+                        editChoice === 'tomato'
+                          ? `Save crop as Tomato for ${plant.name}`
+                          : editChoice === 'apple'
+                            ? `Save crop as Apple for ${plant.name}`
+                            : editChoice === 'other'
+                              ? `Save crop as ${editOther.trim() || 'Other'} for ${plant.name}`
+                              : `Mark crop unrecorded for ${plant.name}`
+                      }
+                      disabled={j.locked || (editChoice === 'other' && !editOther.trim())}
+                      onPress={() =>
+                        void j
+                          .updatePlantCrop(
+                            plant.id,
+                            editChoice === 'tomato'
+                              ? 'tomato'
+                              : editChoice === 'apple'
+                                ? 'apple'
+                                : editChoice === 'other'
+                                  ? editOther.trim()
+                                  : null,
+                          )
+                          .then(saved => {
+                            if (saved) setEditing(null);
+                          })
+                      }
+                    />
+                    <Button title="Cancel crop edit" secondary compact disabled={j.locked} onPress={() => setEditing(null)} />
+                  </View>
+                )}
               </View>
-            </View>
 
-            <View style={s.divider} />
-
-            <View style={s.wrap}>
-              <Button
-                title={isSelected ? 'Selected plant' : `Select ${plant.name}`}
-                secondary
-                compact
-                disabled={j.locked || isSelected}
-                onPress={() => j.selectPlant(plant)}
-              />
-              {editing !== plant.id && (
+              <View style={s.wrap}>
                 <Button
-                  title={`Edit crop for ${plant.name}`}
+                  title="New Observation"
+                  icon="scan"
+                  compact
+                  disabled={j.locked || !j.health?.capabilities.record_only}
+                  onPress={() => j.startScan(plant)}
+                />
+                <Button
+                  title="Plant History"
                   secondary
                   compact
-                  disabled={j.locked}
-                  onPress={() => {
-                    setEditing(plant.id);
-                    const normalizedCrop = plant.crop_name?.trim().toLowerCase();
-                    setEditChoice(
-                      normalizedCrop === 'tomato'
-                        ? 'tomato'
-                        : normalizedCrop === 'apple'
-                          ? 'apple'
-                          : plant.crop_name
-                            ? 'other'
-                            : 'unknown',
-                    );
-                    setEditOther(
-                      normalizedCrop === 'tomato' || normalizedCrop === 'apple' ? '' : plant.crop_name || '',
-                    );
-                  }}
+                  disabled={j.busy || (j.pendingId !== null && j.selected?.id !== plant.id)}
+                  onPress={() => void j.openHistory('history', plant)}
                 />
-              )}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Delete ${plant.name}`}
-                disabled={j.locked}
-                onPress={() => {
-                  setDeleteMessage('');
-                  setDeleteTarget({ id: plant.id, name: plant.name, observations: items?.length ?? null });
-                }}
-                style={({ pressed }) => [
-                  {
-                    minHeight: 44,
-                    paddingHorizontal: 14,
-                    borderRadius: 12,
-                    borderWidth: 1,
-                    borderColor: colors.errorBorder || 'rgba(166,58,50,0.2)',
-                    backgroundColor: colors.errorPaper || '#FDF4F3',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    opacity: j.locked || pressed ? 0.7 : 1,
-                  },
-                ]}
-              >
-                <Icon name="trash" color={colors.error} size={15} />
-                <Text style={[s.secondaryText, { color: colors.error, fontSize: 13, fontWeight: '600' }]}>Delete</Text>
-              </Pressable>
-            </View>
-
-            {editing === plant.id && (
-              <View style={[s.card, { backgroundColor: softSurface }]}>
-                <Text style={s.notice}>
-                  Changing this label updates the existing plant and its history. Choose Tomato or Apple only if you have
-                  confirmed this plant matches that crop.
-                </Text>
-                <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel={`Choose crop for ${plant.name}`}>
-                  <Button
-                    title="Tomato"
-                    compact
-                    selected={editChoice === 'tomato'}
-                    secondary={editChoice !== 'tomato'}
-                    disabled={j.locked}
-                    onPress={() => setEditChoice('tomato')}
-                  />
-                  <Button
-                    title="Apple"
-                    compact
-                    selected={editChoice === 'apple'}
-                    secondary={editChoice !== 'apple'}
-                    disabled={j.locked}
-                    onPress={() => setEditChoice('apple')}
-                  />
-                  <Button
-                    title="Other crop"
-                    compact
-                    selected={editChoice === 'other'}
-                    secondary={editChoice !== 'other'}
-                    disabled={j.locked}
-                    onPress={() => setEditChoice('other')}
-                  />
-                  <Button
-                    title="Not recorded"
-                    compact
-                    selected={editChoice === 'unknown'}
-                    secondary={editChoice !== 'unknown'}
-                    disabled={j.locked}
-                    onPress={() => setEditChoice('unknown')}
-                  />
-                </View>
-                {editChoice === 'other' && (
-                  <Field
-                    label={`Other crop name for ${plant.name}`}
-                    value={editOther}
-                    setValue={setEditOther}
-                    disabled={j.locked}
-                  />
-                )}
                 <Button
-                  title={
-                    editChoice === 'tomato'
-                      ? `Save crop as Tomato for ${plant.name}`
-                      : editChoice === 'apple'
-                        ? `Save crop as Apple for ${plant.name}`
-                        : editChoice === 'other'
-                          ? `Save crop as ${editOther.trim() || 'Other'} for ${plant.name}`
-                          : `Mark crop unrecorded for ${plant.name}`
-                  }
-                  disabled={j.locked || (editChoice === 'other' && !editOther.trim())}
-                  onPress={() =>
-                    void j
-                      .updatePlantCrop(
-                        plant.id,
-                        editChoice === 'tomato'
-                          ? 'tomato'
-                          : editChoice === 'apple'
-                            ? 'apple'
-                            : editChoice === 'other'
-                              ? editOther.trim()
-                              : null,
-                      )
-                      .then(saved => {
-                        if (saved) setEditing(null);
-                      })
-                  }
+                  title="Health Dashboard"
+                  secondary
+                  compact
+                  disabled={j.busy || (j.pendingId !== null && j.selected?.id !== plant.id)}
+                  onPress={() => void j.openHistory('dashboard', plant)}
                 />
-                <Button title="Cancel crop edit" secondary compact disabled={j.locked} onPress={() => setEditing(null)} />
               </View>
-            )}
-
-            <View style={s.wrap}>
-              <Button
-                title="New Observation"
-                icon="scan"
-                compact
-                disabled={j.locked || !j.health?.capabilities.record_only}
-                onPress={() => j.startScan(plant)}
-              />
-              <Button
-                title="Plant History"
-                secondary
-                compact
-                disabled={j.busy || (j.pendingId !== null && j.selected?.id !== plant.id)}
-                onPress={() => void j.openHistory('history', plant)}
-              />
-              <Button
-                title="Health Dashboard"
-                secondary
-                compact
-                disabled={j.busy || (j.pendingId !== null && j.selected?.id !== plant.id)}
-                onPress={() => void j.openHistory('dashboard', plant)}
-              />
             </View>
+          );
+        };
+
+        if (!isWideGrid) {
+          return j.plants.map(renderCard);
+        }
+
+        const rows: typeof j.plants[] = [];
+        for (let i = 0; i < j.plants.length; i += 2) {
+          rows.push(j.plants.slice(i, i + 2));
+        }
+        return (
+          <View style={{ gap: 14 }}>
+            {rows.map((pair, idx) => (
+              <View key={`plant-row-${idx}`} style={{ flexDirection: 'row', gap: 14, alignItems: 'stretch' }}>
+                {pair.map(p => (
+                  <View key={p.id} style={{ flex: 1, minWidth: 0 }}>
+                    {renderCard(p)}
+                  </View>
+                ))}
+                {pair.length === 1 && <View style={{ flex: 1, minWidth: 0 }} />}
+              </View>
+            ))}
           </View>
         );
-      })}
+      })()}
 
       <Button title="Refresh plants" secondary compact disabled={j.busy} onPress={() => void j.refresh()} />
     </>

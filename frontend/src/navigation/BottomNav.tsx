@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from '../components/Icon';
 import { BrandLogo, ThemePillToggle } from '../components/UI';
@@ -88,16 +88,8 @@ export function BottomNav({
 
   const barShadow = Platform.select({
     web: {
-      boxShadow: isDark ? '0 -6px 24px rgba(0, 0, 0, 0.36)' : '0 -6px 22px rgba(16, 61, 43, 0.06)',
-      backdropFilter: 'blur(20px)',
+      backdropFilter: 'saturate(180%) blur(20px)',
     } as object,
-    ios: {
-      shadowColor: '#103D2B',
-      shadowOpacity: isDark ? 0.32 : 0.07,
-      shadowRadius: 12,
-      shadowOffset: { width: 0, height: -4 },
-    },
-    android: { elevation: 6 },
     default: {},
   });
 
@@ -139,7 +131,7 @@ export function BottomNav({
               }}
               style={({ pressed }) => [
                 styles.tab,
-                pressed && !busy && !reduceMotion && { opacity: 0.85, transform: [{ scale: 0.96 }] },
+                pressed && !busy && !reduceMotion && { opacity: 0.85, transform: [{ scale: 0.95 }] },
                 pressed && !busy && reduceMotion && { opacity: 0.82 },
               ]}
             >
@@ -148,7 +140,7 @@ export function BottomNav({
                   style={[
                     styles.scanButton,
                     {
-                      backgroundColor: isActive ? palette.forest : palette.botanical,
+                      backgroundColor: isActive ? palette.greenDark : palette.botanical,
                       borderColor: isDark ? 'rgba(218, 237, 197, 0.32)' : 'rgba(255, 255, 255, 0.25)',
                     },
                     getElevation1(isDark),
@@ -201,7 +193,7 @@ export function DesktopSideNav({
   langMenuOpen: boolean;
   onToggleLangMenu: () => void;
 }) {
-  const { palette, isDark, s } = useTheme();
+  const { palette, isDark, reduceMotion, s } = useTheme();
   const active = screen === 'result' ? 'scan' : screen === 'dashboard' ? 'history' : screen;
   const labels = getAppStrings(language);
   const activeLangItem = GUIDE_LANGUAGES.find(item => item.code === language) || GUIDE_LANGUAGES[0];
@@ -212,11 +204,11 @@ export function DesktopSideNav({
         width: 256,
         borderRightWidth: 1,
         borderColor: palette.line,
-        backgroundColor: isDark ? 'rgba(13, 25, 19, 0.88)' : 'rgba(255, 255, 255, 0.78)',
+        backgroundColor: isDark ? 'rgba(29, 29, 31, 0.90)' : 'rgba(255, 255, 255, 0.88)',
         paddingHorizontal: 16,
-        paddingVertical: 22,
-        gap: 18,
-        ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(20px)' } as object) : {}),
+        paddingVertical: 18,
+        gap: 14,
+        ...(Platform.OS === 'web' ? ({ backdropFilter: 'saturate(180%) blur(20px)' } as object) : {}),
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }}>
@@ -225,8 +217,8 @@ export function DesktopSideNav({
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={s.brand}>
-            <Text style={{ color: isDark ? '#F2F5EE' : '#103D2B' }}>Agri</Text>
-            <Text style={{ color: isDark ? '#8CE09A' : '#28664A' }}>Sense</Text>
+            <Text style={{ color: isDark ? '#FFFFFF' : '#1D1D1F' }}>Agri</Text>
+            <Text style={{ color: palette.green }}>Sense</Text>
           </Text>
           <Text style={[s.muted, { fontSize: 12 }]}>Plant Health Studio</Text>
         </View>
@@ -245,19 +237,13 @@ export function DesktopSideNav({
             justifyContent: 'center',
             gap: 8,
             minHeight: 48,
-            paddingVertical: 12,
-            paddingHorizontal: 14,
-            borderRadius: 14,
-            backgroundColor: palette.forest,
-            borderWidth: 1,
-            borderColor: isDark ? 'rgba(218, 237, 197, 0.25)' : 'rgba(255, 255, 255, 0.2)',
-            opacity: busy ? 0.5 : pressed ? 0.9 : 1,
-            ...(Platform.OS === 'web'
-              ? ({
-                  backgroundImage: 'linear-gradient(135deg, #103D2B 0%, #28664A 100%)',
-                } as object)
-              : {}),
-            ...getElevation2(isDark),
+            paddingVertical: 11,
+            paddingHorizontal: 18,
+            borderRadius: 9999,
+            backgroundColor: palette.botanical,
+            opacity: busy ? 0.48 : pressed ? 0.9 : 1,
+            ...(pressed && !busy && !reduceMotion ? { transform: [{ scale: 0.95 }] } : {}),
+            ...(Platform.OS === 'web' ? ({ transition: 'transform 140ms ease, opacity 140ms ease' } as object) : {}),
           },
         ]}
       >
@@ -265,7 +251,7 @@ export function DesktopSideNav({
         <Text style={{ fontSize: 14.5, fontWeight: '700', color: '#FFFFFF' }}>{labels.scanPlantBtn}</Text>
       </Pressable>
 
-      <View style={{ gap: 6, flex: 1 }}>
+      <ScrollView style={{ flex: 1, minHeight: 0 }} contentContainerStyle={{ gap: 4, paddingBottom: 6 }} showsVerticalScrollIndicator={false}>
         <Text style={[s.eyebrow, { paddingHorizontal: 10, paddingBottom: 2 }]}>Navigation</Text>
         {tabs.map(tab => {
           const isActive = active === tab.screen;
@@ -283,21 +269,13 @@ export function DesktopSideNav({
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 10,
-                  minHeight: 48,
+                  minHeight: 42,
                   paddingHorizontal: 10,
-                  paddingVertical: 7,
+                  paddingVertical: 6,
                   borderRadius: 14,
                   borderWidth: 1,
-                  borderColor: isActive
-                    ? isDark
-                      ? 'rgba(140, 224, 154, 0.28)'
-                      : 'rgba(40, 102, 74, 0.22)'
-                    : 'transparent',
-                  backgroundColor: isActive
-                    ? isDark
-                      ? 'rgba(40, 102, 74, 0.28)'
-                      : 'rgba(218, 237, 197, 0.45)'
-                    : 'transparent',
+                  borderColor: isActive ? palette.navActiveBorder : 'transparent',
+                  backgroundColor: isActive ? palette.navActiveBg : 'transparent',
                   opacity: pressed && !busy ? 0.85 : 1,
                   ...(Platform.OS === 'web' ? ({ transition: 'all 150ms ease' } as object) : {}),
                 },
@@ -306,17 +284,17 @@ export function DesktopSideNav({
               <View
                 style={{
                   width: 3.5,
-                  height: 22,
+                  height: 20,
                   borderRadius: 2,
                   backgroundColor: isActive ? palette.green : 'transparent',
                 }}
               />
               <View
                 style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 17,
-                  backgroundColor: isActive ? (isDark ? 'rgba(140, 224, 154, 0.2)' : palette.leaf) : 'transparent',
+                  width: 30,
+                  height: 30,
+                  borderRadius: 15,
+                  backgroundColor: isActive ? palette.leaf : 'transparent',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
@@ -325,14 +303,15 @@ export function DesktopSideNav({
                   name={tab.icon}
                   variant="default"
                   active={isActive}
-                  size={19}
+                  size={18}
                   color={isActive ? palette.green : palette.muted}
                 />
               </View>
               <Text
                 style={{
-                  fontSize: 14.5,
-                  fontWeight: isActive ? '700' : '500',
+                  fontSize: 15,
+                  fontWeight: isActive ? '600' : '400',
+                  letterSpacing: -0.224,
                   color: isActive ? palette.ink : palette.muted,
                   flex: 1,
                 }}
@@ -342,7 +321,7 @@ export function DesktopSideNav({
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
 
       <View style={s.divider} />
 

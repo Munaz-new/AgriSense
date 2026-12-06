@@ -28,7 +28,7 @@ export function PlantPicker({ j }: { j: Journal }) {
                   borderRadius: 14,
                   borderWidth: isSelected ? 1.5 : 1,
                   borderColor: isSelected ? colors.green : colors.line || 'rgba(15, 28, 21, 0.09)',
-                  backgroundColor: isSelected ? colors.pale || '#E3F1E7' : colors.pillBg || 'rgba(255,255,255,0.68)',
+                  backgroundColor: isSelected ? colors.pale || '#E8F2FC' : colors.pillBg || '#FAFAFC',
                   maxWidth: 230,
                   gap: 2,
                   opacity: j.locked ? 0.45 : pressed ? 0.85 : 1,

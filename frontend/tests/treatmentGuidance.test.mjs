@@ -93,4 +93,38 @@ test('localized treatment guidance translates farmer steps cleanly and toggles c
   assert.equal(readStoredPref('agrisense:test_pref'), 'dark');
   writeStoredPref('agrisense:test_pref', null);
   assert.equal(readStoredPref('agrisense:test_pref'), null);
+
+  const dynamicGuidance = treatmentGuidance({
+    is_mock: false,
+    analysis_status: 'completed',
+    disease: 'Black Pepper — Fungal Leaf Spot',
+    diagnosis: {
+      plant_common_name: 'Black Pepper',
+      plant_scientific_name: 'Piper nigrum',
+      plant_part: 'leaf',
+      condition_name: 'Fungal Leaf Spot',
+      is_healthy: false,
+      causal_agent: 'Fungus',
+      summary: 'Identified plant as Black Pepper.',
+      symptoms: ['Leaf spots'],
+      treatment_steps: ['1. Remove infected leaves.'],
+      prevention_steps: ['Maintain airflow.'],
+      analysis_engine: 'bioclip',
+    },
+  });
+  const dynamicHi = localizedTreatmentContent('Black Pepper — Fungal Leaf Spot', dynamicGuidance, 'hi');
+  assert.match(dynamicHi.heading, /उपचार/);
+  assert.match(dynamicHi.listenLabel, /आवाज़/);
+  assert.equal(dynamicHi.doneSuffix, 'पूर्ण');
+  assert.ok(!dynamicHi.steps[0].startsWith('1. Remove'));
+
+  const dynamicKnRot = localizedTreatmentContent('Pomegranate Fruit — Rotten / Spoiled', dynamicGuidance, 'kn');
+  assert.match(dynamicKnRot.heading, /ಚಿಕಿತ್ಸೆ/);
+  assert.match(dynamicKnRot.summary, /ಹಣ್ಣಿನಲ್ಲಿ ಕೊಳೆತ/);
+
+  assert.match(getAppStrings('kn').checkPlantTitle, /ಗಿಡವನ್ನು ಪರಿಶೀಲಿಸಿ/);
+  for (const lang of ['kn', 'hi', 'mr', 'ta', 'te', 'ml', 'es']) {
+    const s = symptomCheckAndTiming('Early_blight', lang);
+    assert.ok(s && !s.symptoms.includes('Confirm dark/olive spots'), lang);
+  }
 });

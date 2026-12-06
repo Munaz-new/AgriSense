@@ -560,3 +560,22 @@ The structural breakpoints that matter for agents: 1440px (content lock), 1068px
 - Dark-mode counterparts for store and accessories utility cards were not surfaced on the analyzed pages; the system documented is the daytime/light-dominant variant Apple ships by default.
 - Atmospheric photography (environment page mountain vista) is a content asset, not a design token; the documented `{component.environment-quote-card}` describes the structural surface only.
 - The exact backdrop-filter blur radius on `{component.sub-nav-frosted}` and `{component.floating-sticky-bar}` is platform-dependent; production CSS uses `saturate(180%) blur(20px)` as a typical baseline but the value isn't formalized as a token.
+
+---
+
+## AgriSense Implementation (Apple Design Analysis Applied)
+
+Applied across the AgriSense frontend ([theme/index.ts](frontend/src/theme/index.ts), [UI.tsx](frontend/src/components/UI.tsx), [BottomNav.tsx](frontend/src/navigation/BottomNav.tsx), [Icon.tsx](frontend/src/components/Icon.tsx), [HomeScreen.tsx](frontend/src/screens/HomeScreen.tsx), [ObservationCard.tsx](frontend/src/components/ObservationCard.tsx), [ScanScreen.tsx](frontend/src/screens/ScanScreen.tsx), [MoreScreen.tsx](frontend/src/screens/MoreScreen.tsx)):
+
+### Palette & Surface Mapping
+- **Action Blue Accent:** Primary `#0066CC` (interactive CTAs, active nav bar accent, selection links), Focus `#0071E3` (`:focus-visible` keyboard focus outline), and Dark-mode Sky Link Blue `#2997FF`.
+- **Light Surfaces:** Parchment `#F5F5F7` (`canvas`, `paper`), Pure White `#FFFFFF` cards (`cardSurface`), Pearl `#FAFAFC` nested fills (`surfaceSoft`, `pillBg`), Hairline `#E0E0E0` (`line`, `glassBorder`), Near-Black Ink `#1D1D1F`, Muted Gray `#6E6E73`, Frosted Header/Nav `rgba(245, 245, 247, 0.84)` with `saturate(180%) blur(20px)`.
+- **Dark Surfaces:** Surface Black `#000000` (`canvas`), `#1D1D1F` (`paper`), Near-Black Tile progression `#272729` (`cardSurface`), `#2A2A2C` (`surfaceSoft`, `pillBg`), `#252527` (`glassStrong`), White text `#FFFFFF` / Muted `#CCCCCC`.
+- **Alternating Feature Hero & Semantic Indicators:** Dark hero tile `#272729` (`surface-tile-1`) contrasts light cards, while biological status dots/labels preserve clear semantic meaning (green for online/healthy, amber for caution, red for error).
+
+### Applied Typography, Shapes & Interaction Rules
+- **Font Stack (Web):** `SF Pro Display` for display/headings/metrics and `SF Pro Text` for body/captions/controls (`-apple-system, BlinkMacSystemFont, system-ui, sans-serif` fallback).
+- **Editorial Cadence:** Body copy uses `17px` / `lineHeight: 25` (`~1.47`) with tight negative tracking (`-0.374px`); headings use weight `600` (`letterSpacing: -0.24px` to `-0.28px`); font weight `500` is omitted across the UI.
+- **Flat Chrome & Single Photo Shadow:** All buttons, cards, and navigation chrome are flat (`1px` hairline borders, zero chrome gradients or box shadows). `3px 5px 30px rgba(0, 0, 0, 0.22)` is applied exclusively via `getProductPhotoShadow()` around leaf/plant photo containers.
+- **Shape & Micro-interaction:** Primary/compact action buttons and single-line text inputs use `9999px` pill geometry; cards use `18px` radius; active press state applies `transform: scale(0.95)` (honoring `reduceMotion`).
+

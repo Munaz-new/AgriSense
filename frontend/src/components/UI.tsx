@@ -230,7 +230,7 @@ export function Button({
         },
         selected && !secondary && { borderWidth: 1.5, borderColor: isDark ? colors.leaf : colors.greenDark },
         disabled && s.disabled,
-        pressed && !disabled && !reduceMotion && { transform: [{ scale: 0.985 }], opacity: 0.92 },
+        pressed && !disabled && !reduceMotion && { transform: [{ scale: 0.95 }], opacity: 0.92 },
         pressed && !disabled && reduceMotion && { opacity: 0.88 },
       ]}
     >
@@ -284,16 +284,14 @@ export function Field({
         placeholderTextColor={colors.tertiary}
         style={[
           s.input,
-          multiline && { minHeight: 100, textAlignVertical: 'top' },
+          multiline && { minHeight: 100, borderRadius: 18, paddingTop: 14, textAlignVertical: 'top' },
           focused && {
             borderColor: colors.green,
             borderWidth: 1.5,
-            backgroundColor: isDark ? '#0B1711' : colors.white,
+            backgroundColor: colors.inputBg,
             ...(Platform.OS === 'web'
               ? ({
-                  boxShadow: isDark
-                    ? '0 0 0 3px rgba(140, 224, 154, 0.20)'
-                    : '0 0 0 3px rgba(40, 102, 74, 0.16)',
+                  boxShadow: `0 0 0 3px ${colors.focusRing}`,
                 } as object)
               : {}),
           },
@@ -354,10 +352,10 @@ export function Title({ title, subtitle }: { title: string; subtitle: string }) 
   const { s } = useTheme();
   return (
     <View style={{ gap: 6 }}>
-      <Text accessibilityRole="header" style={[s.title, width < 420 && { fontSize: 25, lineHeight: 31 }]}>
+      <Text accessibilityRole="header" style={[s.title, width < 420 && { fontSize: 26, lineHeight: 31 }]}>
         {title}
       </Text>
-      <Text style={[s.muted, { fontSize: 14.5, lineHeight: 21 }]}>{subtitle}</Text>
+      <Text style={[s.muted, { fontSize: 15, lineHeight: 22 }]}>{subtitle}</Text>
     </View>
   );
 }

@@ -547,7 +547,7 @@ export function localizedTreatmentContent(
   lang: GuideLanguage,
 ): { heading: string; summary?: string; steps: readonly string[]; listenLabel: string; stopLabel: string; doneSuffix: string; speechLang: string } {
   const speechLang = GUIDE_LANGUAGES.find(item => item.code === lang)?.speechLang || 'en-US';
-  if (lang === 'en' || guidance.unavailable || guidance.dynamic) {
+  if (lang === 'en') {
     return {
       heading: 'Treatment and management guidance',
       summary: guidance.summary,
@@ -559,12 +559,35 @@ export function localizedTreatmentContent(
     };
   }
   const tpl = LOCALIZED_GUIDES[lang];
+  if (guidance.unavailable) {
+    return {
+      heading: tpl.heading,
+      summary: tpl.fungalSummary,
+      steps: guidance.steps,
+      listenLabel: tpl.listen,
+      stopLabel: tpl.stop,
+      doneSuffix: tpl.doneSuffix,
+      speechLang,
+    };
+  }
   const key = (disease || '').toLowerCase();
-  const isHealthy = key === 'healthy' || key.endsWith('___healthy') || key.startsWith('fresh_');
-  const isRot = key.startsWith('rotten_');
+  const isHealthy =
+    key === 'healthy' ||
+    key.endsWith('___healthy') ||
+    key.startsWith('fresh_') ||
+    key.includes('healthy foliage') ||
+    key.endsWith('— healthy');
+  const isRot =
+    key.startsWith('rotten_') ||
+    key.includes('rotten') ||
+    key.includes('spoiled') ||
+    key.includes('fruit rot');
   const isViralOrPest =
     key.includes('virus') ||
+    key.includes('viral') ||
+    key.includes('mosaic') ||
     key.includes('spider_mite') ||
+    key.includes('spider mite') ||
     key.includes('haunglongbing') ||
     key.includes('bacterial');
 
@@ -603,8 +626,6 @@ function getNativePrefFs(): {
 }
 
 function readNativePrefMap(filename: string): Record<string, unknown> {
-  const cached = nativePrefCache.get(filename);
-  if (cached) return cached;
   try {
     const fs = getNativePrefFs();
     const docDir = fs?.Paths?.document;
@@ -618,10 +639,15 @@ function readNativePrefMap(filename: string): Record<string, unknown> {
           return map;
         }
       }
+      const emptyOnDisk: Record<string, unknown> = {};
+      nativePrefCache.set(filename, emptyOnDisk);
+      return emptyOnDisk;
     }
   } catch {
-    // Ignore storage read errors.
+    // Fall back to in-memory cache on storage read errors.
   }
+  const cached = nativePrefCache.get(filename);
+  if (cached) return cached;
   const empty: Record<string, unknown> = {};
   nativePrefCache.set(filename, empty);
   return empty;
@@ -979,6 +1005,22 @@ export type AppStrings = {
   timingLabel: string;
   startOnScanTitle: string;
   startOnScanDesc: string;
+  carePlanEyebrow: string;
+  checklistEyebrow: string;
+  videoClipEyebrow: string;
+  stepByStepBadge: string;
+  youtubeLinkLabel: string;
+  preventionEyebrow: string;
+  checkPlantTitle: string;
+  checkPlantSub: string;
+  stepPhotoLabel: string;
+  stepResultsLabel: string;
+  stepCareLabel: string;
+  myPlantsLabel: string;
+  savedScansLabel: string;
+  recentScansTitle: string;
+  seeAllLabel: string;
+  dashboardBtn: string;
 };
 
 const EN_STRINGS: AppStrings = {
@@ -1008,6 +1050,22 @@ const EN_STRINGS: AppStrings = {
   timingLabel: 'Best care timing & weather cue',
   startOnScanTitle: 'Open directly to Scanner',
   startOnScanDesc: 'Launch straight into the camera & gallery scanner instead of Home.',
+  carePlanEyebrow: 'Care plan',
+  checklistEyebrow: 'Action checklist (tap to mark done)',
+  videoClipEyebrow: 'Treatment video clip',
+  stepByStepBadge: 'Step-by-Step Guide',
+  youtubeLinkLabel: 'Watch university extension video tutorials on YouTube',
+  preventionEyebrow: 'Prevention steps',
+  checkPlantTitle: 'Check your plant.',
+  checkPlantSub: 'Follow three simple steps for instant screening and care advice',
+  stepPhotoLabel: 'Take a photo',
+  stepResultsLabel: 'See results',
+  stepCareLabel: 'Get care guidance',
+  myPlantsLabel: 'My Plants',
+  savedScansLabel: 'Saved Scans',
+  recentScansTitle: 'Recent scans',
+  seeAllLabel: 'See all',
+  dashboardBtn: 'Dashboard',
 };
 
 const LOCAL_APP_STRINGS: Readonly<Record<Exclude<GuideLanguage, 'en'>, AppStrings>> = {
@@ -1038,6 +1096,22 @@ const LOCAL_APP_STRINGS: Readonly<Record<Exclude<GuideLanguage, 'en'>, AppString
     timingLabel: 'ಆರೈಕೆಗೆ ಸೂಕ್ತ ಸಮಯ ಮತ್ತು ಹವಾಮಾನ ಸಲಹೆ',
     startOnScanTitle: 'ನೇರವಾಗಿ ಸ್ಕ್ಯಾನರ್ ತೆರೆಯಿರಿ',
     startOnScanDesc: 'ಆಪ್ ತೆರೆದಾಗ ಮುಖಪುಟದ ಬದಲು ನೇರವಾಗಿ ಸ್ಕ್ಯಾನರ್ ತೆರೆಯುತ್ತದೆ.',
+    carePlanEyebrow: 'ಆರೈಕೆ ಯೋಜನೆ',
+    checklistEyebrow: 'ಕಾರ್ಯಪಟ್ಟಿ (ಮುಗಿದದ್ದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ)',
+    videoClipEyebrow: 'ಚಿಕಿತ್ಸಾ ವೀಡಿಯೊ ಕ್ಲಿಪ್',
+    stepByStepBadge: 'ಹಂತ-ಹಂತದ ಮಾರ್ಗದರ್ಶಿ',
+    youtubeLinkLabel: 'YouTube ನಲ್ಲಿ ಕೃಷಿ ವಿಶ್ವವಿದ್ಯಾಲಯದ ವೀಡಿಯೊ ನೋಡಿ',
+    preventionEyebrow: 'ತಡೆಗಟ್ಟುವ ಕ್ರಮಗಳು',
+    checkPlantTitle: 'ನಿಮ್ಮ ಗಿಡವನ್ನು ಪರಿಶೀಲಿಸಿ.',
+    checkPlantSub: 'ತಕ್ಷಣದ ತಪಾಸಣೆ ಮತ್ತು ಆರೈಕೆ ಸಲಹೆಗಾಗಿ ಮೂರು ಸರಳ ಹಂತಗಳು',
+    stepPhotoLabel: 'ಫೋಟೋ ತೆಗೆಯಿರಿ',
+    stepResultsLabel: 'ಫಲಿತಾಂಶ ನೋಡಿ',
+    stepCareLabel: 'ಆರೈಕೆ ಸಲಹೆ ಪಡೆಯಿರಿ',
+    myPlantsLabel: 'ನನ್ನ ಗಿಡಗಳು',
+    savedScansLabel: 'ಉಳಿಸಿದ ಸ್ಕ್ಯಾನ್‌ಗಳು',
+    recentScansTitle: 'ಇತ್ತೀಚಿನ ಸ್ಕ್ಯಾನ್‌ಗಳು',
+    seeAllLabel: 'ಎಲ್ಲಾ ನೋಡಿ',
+    dashboardBtn: 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್',
   },
   hi: {
     navHome: 'होम',
@@ -1066,6 +1140,22 @@ const LOCAL_APP_STRINGS: Readonly<Record<Exclude<GuideLanguage, 'en'>, AppString
     timingLabel: 'देखभाल का सही समय और मौसम सलाह',
     startOnScanTitle: 'सीधे स्कैनर से शुरू करें',
     startOnScanDesc: 'ऐप खुलते ही होम की बजाय सीधे कैमरा और गैलरी स्कैनर खुलेगा।',
+    carePlanEyebrow: 'देखभाल योजना',
+    checklistEyebrow: 'कार्य सूची (पूरा होने पर टैप करें)',
+    videoClipEyebrow: 'उपचार वीडियो क्लिप',
+    stepByStepBadge: 'चरण-दर-चरण मार्गदर्शिका',
+    youtubeLinkLabel: 'YouTube पर कृषि विश्वविद्यालय के वीडियो देखें',
+    preventionEyebrow: 'बचाव के उपाय',
+    checkPlantTitle: 'अपने पौधे की जांच करें।',
+    checkPlantSub: 'तुरंत जांच और देखभाल सलाह के लिए तीन आसान चरण अपनाएँ',
+    stepPhotoLabel: 'फोटो लें',
+    stepResultsLabel: 'परिणाम देखें',
+    stepCareLabel: 'देखभाल सलाह पाएं',
+    myPlantsLabel: 'मेरे पौधे',
+    savedScansLabel: 'सहेजे गए स्कैन',
+    recentScansTitle: 'हाल के स्कैन',
+    seeAllLabel: 'सभी देखें',
+    dashboardBtn: 'डैशबोर्ड',
   },
   mr: {
     navHome: 'मुख्यपृष्ठ',
@@ -1093,7 +1183,23 @@ const LOCAL_APP_STRINGS: Readonly<Record<Exclude<GuideLanguage, 'en'>, AppString
     symptomCheckLabel: 'पानावर / फळावर हे तपासा',
     timingLabel: 'काळजीची योग्य वेळ व हवामान सूचना',
     startOnScanTitle: 'थेट स्कॅनर उघडा',
-    startOnScanDesc: 'ॲप उघडल्यावर थेट कॅमेरा व गॅलरी स्कॅनर उघडेल.',
+    startOnScanDesc: 'ॲप उघडल्यावर थेट कॅमेरा व गॅलरी स्कैनर उघडेल.',
+    carePlanEyebrow: 'काळजी योजना',
+    checklistEyebrow: 'कृती यादी (पूर्ण झाल्यावर टॅप करा)',
+    videoClipEyebrow: 'उपचार व्हिडिओ क्लिप',
+    stepByStepBadge: 'टप्प्याटप्प्याने मार्गदर्शन',
+    youtubeLinkLabel: 'YouTube वर कृषी विद्यापीठाचे व्हिडिओ पहा',
+    preventionEyebrow: 'प्रतिबंधात्मक उपाय',
+    checkPlantTitle: 'तुमचे झाड तपासा.',
+    checkPlantSub: 'त्वरित तपासणी आणि काळजीसाठी तीन सोपे टप्पे',
+    stepPhotoLabel: 'फोटो काढा',
+    stepResultsLabel: 'निकाल पहा',
+    stepCareLabel: 'काळजीची माहिती मिळवा',
+    myPlantsLabel: 'माझी झाडे',
+    savedScansLabel: 'जतन केलेले स्कॅन',
+    recentScansTitle: 'अलीकडील स्कॅन',
+    seeAllLabel: 'सर्व पहा',
+    dashboardBtn: 'डॅशबोर्ड',
   },
   ta: {
     navHome: 'முகப்பு',
@@ -1122,6 +1228,22 @@ const LOCAL_APP_STRINGS: Readonly<Record<Exclude<GuideLanguage, 'en'>, AppString
     timingLabel: 'பராமரிப்பு நேரம் & வானிலை குறிப்பு',
     startOnScanTitle: 'நேரடியாக ஸ்கேனரில் திறக்கவும்',
     startOnScanDesc: 'செயலி திறந்ததும் நேரடியாக ஸ்கேன் திரைக்குச் செல்லும்.',
+    carePlanEyebrow: 'பராமரிப்பு திட்டம்',
+    checklistEyebrow: 'செயல் பட்டியல் (முடித்ததைத் தட்டவும்)',
+    videoClipEyebrow: 'சிகிச்சை வீடியோ',
+    stepByStepBadge: 'படிப்படியான வழிகாட்டி',
+    youtubeLinkLabel: 'YouTube-ல் வேளாண் பல்கலைக்கழக வீடியோக்களைப் பார்க்கவும்',
+    preventionEyebrow: 'தடுப்பு நடவடிக்கைகள்',
+    checkPlantTitle: 'உங்கள் செடியைச் சோதிக்கவும்.',
+    checkPlantSub: 'உடனடி ஆய்வு மற்றும் பராமரிப்பு ஆலோசனைக்கு மூன்று எளிய படிகள்',
+    stepPhotoLabel: 'படம் எடுக்கவும்',
+    stepResultsLabel: 'முடிவுகளைப் பார்க்கவும்',
+    stepCareLabel: 'பராமரிப்பு ஆலோசனை',
+    myPlantsLabel: 'என் செடிகள்',
+    savedScansLabel: 'சேமித்த ஸ்கேன்கள்',
+    recentScansTitle: 'சமீபத்திய ஸ்கேன்கள்',
+    seeAllLabel: 'அனைத்தும்',
+    dashboardBtn: 'டாஷ்போர்டு',
   },
   te: {
     navHome: 'హోమ్',
@@ -1150,6 +1272,22 @@ const LOCAL_APP_STRINGS: Readonly<Record<Exclude<GuideLanguage, 'en'>, AppString
     timingLabel: 'సంరక్షణ సమయం & వాతావరణ సూచన',
     startOnScanTitle: 'నేరుగా స్కానర్ తెరవండి',
     startOnScanDesc: 'యాప్ తెరిచిన వెంటనే స్కానర్ పేజీ ఓపెన్ అవుతుంది.',
+    carePlanEyebrow: 'సంరక్షణ ప్రణాళిక',
+    checklistEyebrow: 'చర్యల జాబితా (పూర్తయితే నొక్కండి)',
+    videoClipEyebrow: 'చికిత్స వీడియో క్లిప్',
+    stepByStepBadge: 'దశల వారీ గైడ్',
+    youtubeLinkLabel: 'YouTube లో వ్యవసాయ విశ్వవిద్యాలయ వీడియోలు చూడండి',
+    preventionEyebrow: 'నివారణ చర్యలు',
+    checkPlantTitle: 'మీ మొక్కను తనిఖీ చేయండి.',
+    checkPlantSub: 'తక్షణ పరీక్ష మరియు సంరక్షణ సలహా కోసం మూడు సులభ దశలు',
+    stepPhotoLabel: 'ఫోటో తీయండి',
+    stepResultsLabel: 'ఫలితాలు చూడండి',
+    stepCareLabel: 'సంరక్షణ సలహా పొందండి',
+    myPlantsLabel: 'నా మొక్కలు',
+    savedScansLabel: 'సేవ్ చేసిన స్కాన్లు',
+    recentScansTitle: 'ఇటీవలి స్కాన్లు',
+    seeAllLabel: 'అన్నీ చూడండి',
+    dashboardBtn: 'డాష్‌బోర్డ్',
   },
   ml: {
     navHome: 'ഹോം',
@@ -1178,6 +1316,22 @@ const LOCAL_APP_STRINGS: Readonly<Record<Exclude<GuideLanguage, 'en'>, AppString
     timingLabel: 'പരിചരണ സമയവും കാലാവസ്ഥാ സൂചനയും',
     startOnScanTitle: 'നേരിട്ട് സ്കാനർ തുറക്കുക',
     startOnScanDesc: 'ആപ്പ് തുറക്കുമ്പോൾ നേരിട്ട് ക്യാമറ/ഗാലറി സ്കാനറിലേക്ക് പോകും.',
+    carePlanEyebrow: 'പരിചരണ പദ്ധതി',
+    checklistEyebrow: 'ചെയ്യേണ്ടവ (പൂർത്തിയായവ ടാപ്പ് ചെയ്യുക)',
+    videoClipEyebrow: 'ചികിത്സാ വീഡിയോ',
+    stepByStepBadge: 'ഘട്ടം ഘട്ടമായുള്ള സഹായി',
+    youtubeLinkLabel: 'YouTube-ൽ കാർഷിക സർവകലാശാല വീഡിയോകൾ കാണുക',
+    preventionEyebrow: 'പ്രതിരോധ മാർഗ്ഗങ്ങൾ',
+    checkPlantTitle: 'നിങ്ങളുടെ ചെടി പരിശോധിക്കുക.',
+    checkPlantSub: 'വേഗത്തിലുള്ള പരിശോധനയ്ക്കും പരിചരണ ഉപദേശത്തിനും മൂന്ന് ലളിത ഘട്ടങ്ങൾ',
+    stepPhotoLabel: 'ഫോട്ടോ എടുക്കുക',
+    stepResultsLabel: 'ഫലം കാണുക',
+    stepCareLabel: 'പരിചരണ നിർദ്ദേശം',
+    myPlantsLabel: 'എന്റെ ചെടികൾ',
+    savedScansLabel: 'സേവ് ചെയ്ത സ്കാനുകൾ',
+    recentScansTitle: 'അടുത്തിടെയുള്ള സ്കാനുകൾ',
+    seeAllLabel: 'എല്ലാം കാണുക',
+    dashboardBtn: 'ഡാഷ്‌ബോർഡ്',
   },
   es: {
     navHome: 'Inicio',
@@ -1206,6 +1360,22 @@ const LOCAL_APP_STRINGS: Readonly<Record<Exclude<GuideLanguage, 'en'>, AppString
     timingLabel: 'Mejor horario y clima de manejo',
     startOnScanTitle: 'Abrir directo en Escáner',
     startOnScanDesc: 'Ir directo a la cámara/galería al abrir la aplicación.',
+    carePlanEyebrow: 'Plan de cuidado',
+    checklistEyebrow: 'Lista de acciones (toca para marcar)',
+    videoClipEyebrow: 'Video de manejo',
+    stepByStepBadge: 'Guía paso a paso',
+    youtubeLinkLabel: 'Ver videos de extensión agrícola en YouTube',
+    preventionEyebrow: 'Pasos de prevención',
+    checkPlantTitle: 'Revisa tu planta.',
+    checkPlantSub: 'Sigue tres sencillos pasos para revisar tu planta al instante',
+    stepPhotoLabel: 'Toma una foto',
+    stepResultsLabel: 'Ver resultados',
+    stepCareLabel: 'Recibe cuidados',
+    myPlantsLabel: 'Mis Plantas',
+    savedScansLabel: 'Escaneos guardados',
+    recentScansTitle: 'Escaneos recientes',
+    seeAllLabel: 'Ver todo',
+    dashboardBtn: 'Panel',
   },
 };
 
@@ -1220,9 +1390,9 @@ export function symptomCheckAndTiming(
   if (!disease) return null;
   const key = disease.toLowerCase();
   const isHealthy = key === 'healthy' || key.endsWith('___healthy') || key.startsWith('fresh_') || key.includes('healthy foliage') || key.endsWith('— healthy');
-  const isRot = key.startsWith('rotten_');
+  const isRot = key.startsWith('rotten_') || key.includes('rotten') || key.includes('spoiled') || key.includes('fruit rot');
   const isViralOrPest =
-    key.includes('virus') || key.includes('mosaic') || key.includes('spider_mite') || key.includes('spider mite') || key.includes('haunglongbing') || key.includes('bacterial');
+    key.includes('virus') || key.includes('viral') || key.includes('mosaic') || key.includes('spider_mite') || key.includes('spider mite') || key.includes('haunglongbing') || key.includes('bacterial');
 
   if (lang === 'kn') {
     if (isHealthy) return { symptoms: 'ಎಲೆಗಳು ಏಕರೂಪದ ಹಸಿರು ಬಣ್ಣದಲ್ಲಿವೆ ಮತ್ತು ಕೊಳೆತ ಕಲೆಗಳಿಲ್ಲ.', timing: 'ಬೆಳಗ್ಗೆ ಬೇರಿಗೆ ನೀರು ಹಾಕಿ; ಸಂಜೆ ಎಲೆಗಳ ಮೇಲೆ ನೀರು ಉಳಿಯದಂತೆ ನೋಡಿ.' };
@@ -1235,6 +1405,36 @@ export function symptomCheckAndTiming(
     if (isRot) return { symptoms: 'फल की सतह पर नरम धँसा हिस्सा या भूरे/सफेद फफूंद के दाग देखें।', timing: 'धूप या सूखे मौसम में तुरंत खराब फल अलग करें।' };
     if (isViralOrPest) return { symptoms: 'पत्तियों का मुड़ना, पीले छींटे या पत्तियों के नीचे बारीक कीट/जाले देखें।', timing: 'सुबह ठंडे समय में पत्तियों के नीचे कीट जांच करें।' };
     return { symptoms: 'गोल भूरे/काले धब्बे, पीला घेरा या सफेद पाउडर जैसी परत की पुष्टि करें।', timing: 'सुबह ओस सूखने के बाद ही छँटाई करें; बारिश और नमी में संक्रमण तेज़ फैलता है।' };
+  }
+  if (lang === 'mr') {
+    if (isHealthy) return { symptoms: 'पाने व फळे निरोगी दिसतात; काळे डाग किंवा कुजणे दिसत नाही.', timing: 'सकाळी मुळांजवळ पाणी द्या जेणेकरून संध्याकाळपर्यंत पाने कोरडी राहतील.' };
+    if (isRot) return { symptoms: 'फळावर मऊ कुजलेला भाग किंवा पांढरी/काळी बुरशी तपासा.', timing: 'कोरड्या हवामानात खराब फळे ताबडतोब वेगळी करा.' };
+    if (isViralOrPest) return { symptoms: 'पाने वळलेली, पिवळे डाग किंवा पानांखाली बारीक कीड/जाळे तपासा.', timing: 'सकाळच्या थंड वेळी पानांची खालची बाजू तपासा.' };
+    return { symptoms: 'काळे/तपकिरी ठिपके, पिवळी कडा किंवा पांढरी बुरशीची खात्री करा.', timing: 'दव सुकल्यानंतर सकाळी छाटणी करा; पावसाळ्यात व दमट हवामानात तपासणी वाढवा.' };
+  }
+  if (lang === 'ta') {
+    if (isHealthy) return { symptoms: 'இலைகள் சீரான பச்சை நிறத்தில் உள்ளன; அழுகல் புள்ளிகள் இல்லை.', timing: 'காலையில் வேர்ப்பகுதியில் நீர் பாய்ச்சவும்; மாலையில் இலை ஈரம் தவிர்க்கவும்.' };
+    if (isRot) return { symptoms: 'பழத்தின் தோலில் மென்மையான அழுகல் அல்லது பூஞ்சை படலம் உள்ளதா எனப் பார்க்கவும்.', timing: 'உலர்ந்த வானிலையில் கெட்ட பழங்களை உடனே அகற்றவும்.' };
+    if (isViralOrPest) return { symptoms: 'இலை சுருளுதல், மஞ்சள் புள்ளி அல்லது இலைக்குக் கீழ் பூச்சி/வலை உள்ளதா எனப் பார்க்கவும்.', timing: 'காலை குளிர் நேரத்தில் இலைகளின் அடிப்பகுதியை ஆய்வு செய்யவும்.' };
+    return { symptoms: 'கரும்/பழுப்புப் புள்ளிகள், மஞ்சள் வளையம் அல்லது வெள்ளைப் பொடி உள்ளதா என உறுதிப்படுத்தவும்.', timing: 'பனி காய்ந்த பின் காலையில் கவாத்து செய்யவும்; மழைக்குப் பின் மீண்டும் சரிபார்க்கவும்.' };
+  }
+  if (lang === 'te') {
+    if (isHealthy) return { symptoms: 'ఆకులు మరియు పండ్లు శుభ్రంగా ఉన్నాయి; కుళ్లిన మచ్చలు లేవు.', timing: 'ఉదయం వేర్ల వద్ద మాత్రమే నీరు పెట్టండి.' };
+    if (isRot) return { symptoms: 'పండుపై మెత్తని కుళ్లిన భాగం లేదా బూజు మచ్చలు గమనించండి.', timing: 'పొడి వాతావరణంలో చెడిపోయిన పండ్లను వెంటనే వేరు చేయండి.' };
+    if (isViralOrPest) return { symptoms: 'ఆకులు ముడుచుకోవడం, పసుపు మచ్చలు లేదా ఆకుల కింద పురుగులు చూడండి.', timing: 'ఉదయం చల్లని సమయంలో ఆకుల కింది భాగాన్ని పరిశీలించండి.' };
+    return { symptoms: 'నల్లని/గోధుమ రంగు మచ్చలు, పసుపు వలయం లేదా తెల్ల పొడి ఉన్నాయో నిర్ధారించండి.', timing: 'మంచు ఆరిన తర్వాత ఉదయం కత్తిరించండి; వర్షం తర్వాత మళ్లీ తనిఖీ చేయండి.' };
+  }
+  if (lang === 'ml') {
+    if (isHealthy) return { symptoms: 'ഇലകൾക്കും പഴങ്ങൾക്കും വ്യക്തമായ അഴുകലോ പാടുകളോ ഇല്ല.', timing: 'രാവിലെ വേരിനോട് ചേർന്ന് വെള്ളം നൽകുക.' };
+    if (isRot) return { symptoms: 'പഴത്തിന്റെ പുറത്ത് മൃദുവായ അഴുകലോ പൂപ്പലോ ഉണ്ടോ എന്ന് പരിശോധിക്കുക.', timing: 'ഉണങ്ങിയ കാലാവസ്ഥയിൽ കേടായ പഴങ്ങൾ ഉടൻ മാറ്റുക.' };
+    if (isViralOrPest) return { symptoms: 'ഇല ചുരുളൽ, മഞ്ഞപ്പൊട്ട്, ഇലയുടെ അടിയിൽ കീടങ്ങൾ എന്നിവ ശ്രദ്ധിക്കുക.', timing: 'രാവിലെ തണുപ്പുള്ള സമയത്ത് ഇലയുടെ അടിവശം പരിശോധിക്കുക.' };
+    return { symptoms: 'കറുത്ത/തവിട്ട് പാടുകൾ, മഞ്ഞ വലയം, വെളുത്ത പൊടി എന്നിവ ഉറപ്പാക്കുക.', timing: 'മഞ്ഞ് ഉണങ്ങിയ ശേഷം രാവിലെ കൊമ്പുകോതൽ നടത്തുക.' };
+  }
+  if (lang === 'es') {
+    if (isHealthy) return { symptoms: 'El follaje o fruto luce uniforme, sin anillos oscuros ni pudrición.', timing: 'Riegue temprano en la base para que las hojas estén secas al anochecer.' };
+    if (isRot) return { symptoms: 'Confirme áreas blandas hundidas o moho superficial en el fruto.', timing: 'Separe de inmediato los frutos dañados en tiempo seco.' };
+    if (isViralOrPest) return { symptoms: 'Busque hojas enrolladas, moteado amarillo o insectos en el envés.', timing: 'Inspeccione el envés temprano en la mañana.' };
+    return { symptoms: 'Confirme manchas oscuras/oliva, halos amarillos o polvo blanco en hojas viejas.', timing: 'Pode por la mañana al secarse el rocío; vigile tras lluvias y humedad alta.' };
   }
   if (isHealthy) {
     return {

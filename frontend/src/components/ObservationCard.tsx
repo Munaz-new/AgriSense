@@ -4,14 +4,15 @@ import { API_URL, Observation, Plant } from '../api';
 import { TreatmentGuidance } from './TreatmentGuidance';
 import type { GuideLanguage } from '../treatmentGuidance';
 import { recordLabels } from '../recordState';
-import { colors as fallbackColors, s as fallbackStyles, useTheme } from '../theme';
+import { colors as fallbackColors, getProductPhotoShadow, s as fallbackStyles, useTheme } from '../theme';
 import { Badge, date } from './UI';
 import { Icon } from './Icon';
 
-export function ObservationCard({
+export const ObservationCard = React.memo(function ObservationCard({
   observation: o,
   plant,
   compact = false,
+  onPress,
   onDelete,
   deleteDisabled = false,
   language,
@@ -20,6 +21,7 @@ export function ObservationCard({
   observation: Observation;
   plant?: Plant | null;
   compact?: boolean;
+  onPress?: () => void;
   onDelete?: () => void;
   deleteDisabled?: boolean;
   language?: GuideLanguage;
@@ -59,12 +61,13 @@ export function ObservationCard({
   const confPct = hasConfidence ? Math.min(100, Math.max(0, o.confidence!)) : 0;
   const hasSeverity = o.severity !== null && o.severity !== undefined && o.analysis_status !== 'not_requested';
   const sevPct = hasSeverity ? Math.min(100, Math.max(0, o.severity!)) : 0;
+  const healthyColor = isDark ? '#30D158' : '#1E8E3E';
   const sevColor = !hasSeverity
     ? colors.muted
     : sevPct === 0
-      ? colors.green
+      ? healthyColor
       : sevPct < 15
-        ? colors.amber || '#B45309'
+        ? colors.amber || '#9A4B00'
         : colors.error;
 
   const overlaySupported = hasSeverity && !o.is_mock && !overlayUnavailable;
@@ -81,13 +84,16 @@ export function ObservationCard({
   const photoPane = !compact && (
     <View style={{ gap: 10 }}>
       <View
-        style={{
-          borderRadius: 16,
-          overflow: 'hidden',
-          backgroundColor: colors.pale || '#EDF3EE',
-          borderWidth: 1,
-          borderColor: colors.glassBorder || borderLine,
-        }}
+        style={[
+          {
+            borderRadius: 14,
+            overflow: 'hidden',
+            backgroundColor: colors.pale || '#EDF3EE',
+            borderWidth: 1,
+            borderColor: colors.glassBorder || borderLine,
+          },
+          getProductPhotoShadow?.(isDark) || {},
+        ]}
       >
         <Image
           accessibilityLabel={showOverlay && overlaySupported ? 'AI spot highlight overlay photo' : 'Recorded plant photo'}
@@ -259,31 +265,41 @@ export function ObservationCard({
     </View>
   );
 
-  return (
-    <View style={[s.card, compact && { padding: 14, gap: 10 }]}>
+  const cardContent = (
+    <View
+      style={[
+        s.card,
+        compact && { padding: 16, gap: 12, flex: 1, justifyContent: 'space-between' },
+      ]}
+    >
       <View style={[s.row, { alignItems: compact ? 'flex-start' : 'center', gap: 12 }]}>
         {compact && (
-          <Image
-            accessibilityLabel="Recorded plant photo"
-            source={{ uri: `${API_URL}${o.image_path}` }}
-            style={s.thumbnail}
-          />
+          <View style={[{ borderRadius: 12, overflow: 'hidden' }, getProductPhotoShadow?.(isDark) || {}]}>
+            <Image
+              accessibilityLabel="Recorded plant photo"
+              source={{ uri: `${API_URL}${o.image_path}` }}
+              style={s.thumbnail}
+            />
+          </View>
         )}
         <View style={[s.flex, { gap: 3 }]}>
-          <Text style={[s.heading, compact && { fontSize: 16, lineHeight: 21 }]} numberOfLines={2}>
+          <Text style={[s.heading, compact && { fontSize: 17, lineHeight: 22 }]} numberOfLines={2}>
             {plant?.name || 'Plant observation'}
           </Text>
-          <Text style={[s.muted, compact && { fontSize: 12.5, lineHeight: 18 }]}>
+          <Text style={[s.muted, compact && { fontSize: 13, lineHeight: 18 }]} numberOfLines={compact ? 1 : undefined}>
             {plant?.crop_name || 'Crop not recorded'} · {date(o.observed_at || o.created_at)}
-            {!o.observed_at ? ' · saved' : ''}
+            {!compact && !o.observed_at ? ' · saved' : ''}
           </Text>
           {compact && o.analysis_status === 'completed' && (
             <View style={{ gap: 2, paddingTop: 2 }}>
-              <Text style={{ fontSize: 14, fontWeight: '700', color: isHealthy ? colors.green : colors.amber || '#9A5B13' }}>
+              <Text
+                numberOfLines={2}
+                style={{ fontSize: 14, fontWeight: '600', color: isHealthy ? healthyColor : colors.amber || '#9A4B00' }}
+              >
                 {labels.disease}
               </Text>
               {hasConfidence && (
-                <Text style={[s.muted, { fontSize: 12.5, fontWeight: '600' }]}>
+                <Text style={[s.muted, { fontSize: 13, fontWeight: '400' }]}>
                   Prediction score: {Number(o.confidence!.toFixed(1))}%
                 </Text>
               )}
@@ -293,10 +309,11 @@ export function ObservationCard({
       </View>
 
       {compact && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
           <Badge tone={o.analysis_status === 'completed' ? (isHealthy ? 'green' : 'amber') : 'neutral'}>
             {statusLabel}
           </Badge>
+          {o.duplicate_of && <Badge tone="neutral">Repeat photo</Badge>}
         </View>
       )}
 
@@ -399,7 +416,7 @@ export function ObservationCard({
         </>
       )}
 
-      {o.duplicate_of && (
+      {!compact && o.duplicate_of && (
         <Text style={s.notice}>
           This exact image was recorded previously for this plant. It is not new progression evidence.
         </Text>
@@ -433,4 +450,18 @@ export function ObservationCard({
       )}
     </View>
   );
-}
+
+  if (compact && onPress) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Open history for ${plant?.name || 'plant observation'}`}
+        onPress={onPress}
+        style={({ pressed }) => [{ flex: 1, opacity: pressed ? 0.9 : 1 }]}
+      >
+        {cardContent}
+      </Pressable>
+    );
+  }
+  return cardContent;
+});

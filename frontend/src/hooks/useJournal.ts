@@ -131,7 +131,10 @@ export function useJournal() {
     void removeDraft().catch(() => { setDraftAvailable(true); setDraftMessage('The local recovery copy could not be removed. Retry discarding it; this does not delete saved observations.'); });
   }
   function clearDraft() {
-    if(recoveredUri.current) { URL.revokeObjectURL(recoveredUri.current); recoveredUri.current=null; }
+    if(recoveredUri.current) {
+      if(typeof URL!=='undefined'&&typeof URL.revokeObjectURL==='function') URL.revokeObjectURL(recoveredUri.current);
+      recoveredUri.current=null;
+    }
     forgetStoredDraft(); setDraftMessage(''); setPhotoMessage('');
     draftVersion.current+=1;
     setResult(null); setError(''); setSuitability({ status: 'not_checked',message: '' });
@@ -217,7 +220,9 @@ export function useJournal() {
           ? await (Platform.OS==='web'? captureBrowserPhoto(session.signal):captureNativePhoto())
           : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'],allowsEditing: true,quality: 0.85 });
         if(session.signal.aborted) {
-          if(camera&&Platform.OS==='web'&&!picked.canceled) URL.revokeObjectURL(picked.assets[0].uri);
+          if(camera&&Platform.OS==='web'&&!picked.canceled&&typeof URL!=='undefined'&&typeof URL.revokeObjectURL==='function') {
+            URL.revokeObjectURL(picked.assets[0].uri);
+          }
           return;
         }
         const photo=pickedPhoto(picked);

@@ -128,3 +128,42 @@ def test_non_plant_rejection_never_saves_severity(real_app):
         count = db.execute("SELECT COUNT(*) FROM observations").fetchone()[0]
         assert count == 0
 
+
+def test_lesion_overlay_respects_exif_orientation(tmp_path):
+    from io import BytesIO
+    from app.lesion_overlay import get_or_create_lesion_overlay
+
+    uploads_dir = tmp_path / "uploads"
+    uploads_dir.mkdir(parents=True)
+    overlay_dir = tmp_path / "overlays"
+    src_img = Image.open(FIXTURES / "tomato_leaf_bacterial_spot.jpg").convert("RGB").resize((400, 240))
+    exif = Image.Exif()
+    exif[0x0112] = 6  # Rotate 90 CW on display -> transposed shape must be 240x400
+    buf = BytesIO()
+    src_img.save(buf, format="JPEG", exif=exif.tobytes())
+    (uploads_dir / "exif_rot.jpg").write_bytes(buf.getvalue())
+
+    out_path = get_or_create_lesion_overlay(
+        overlay_dir,
+        uploads_dir,
+        "obs-exif-1",
+        "/uploads/exif_rot.jpg",
+        "Tomato___Bacterial_spot",
+    )
+    assert out_path is not None and out_path.is_file()
+    with Image.open(out_path) as overlay_img:
+        w, h = overlay_img.size
+        assert h > w, f"Expected portrait overlay after EXIF 90 CW transpose, got {w}x{h}"
+
+
+def test_vision_config_file_uses_restrictive_permissions(tmp_path):
+    import stat
+    from app.vision_ai import GeminiVisionAnalyzer
+
+    cfg_path = tmp_path / "vision_config.json"
+    analyzer = GeminiVisionAnalyzer(config_path=cfg_path)
+    analyzer.update_config("AIzaSyntheticTestKeyForModeCheck1234", "gemini-2.5-flash")
+    mode = stat.S_IMODE(cfg_path.stat().st_mode)
+    assert mode == 0o600, f"Expected mode 0o600 on vision_config.json, got {oct(mode)}"
+
+

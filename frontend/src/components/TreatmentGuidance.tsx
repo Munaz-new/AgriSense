@@ -105,11 +105,11 @@ export function TreatmentGuidance({
   const checklistSection = localized.steps.length > 0 && (
     <View style={{ gap: 8 }}>
       <View style={s.between}>
-        <Text style={s.eyebrow}>Action checklist (tap to mark done)</Text>
+        <Text style={s.eyebrow}>{strings.checklistEyebrow}</Text>
         {!guidance.unavailable && (
           <View
             style={{
-              backgroundColor: colors.pale || '#E3F1E7',
+              backgroundColor: colors.pale || '#E8F2FC',
               paddingHorizontal: 10,
               paddingVertical: 3,
               borderRadius: 999,
@@ -135,7 +135,7 @@ export function TreatmentGuidance({
                 alignItems: 'center',
                 gap: 12,
                 minHeight: 54,
-                backgroundColor: done ? (colors.pale || '#E7F2E9') : strongSurface,
+                backgroundColor: done ? (colors.pale || '#E8F2FC') : strongSurface,
                 borderRadius: 14,
                 paddingHorizontal: 14,
                 paddingVertical: 14,
@@ -150,7 +150,7 @@ export function TreatmentGuidance({
                 width: 24,
                 height: 24,
                 borderRadius: 12,
-                backgroundColor: done ? (colors.greenBright || colors.green) : (colors.pale || '#E4F0E7'),
+                backgroundColor: done ? (colors.greenBright || colors.green) : (colors.pale || '#E8F2FC'),
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginTop: 1,
@@ -178,8 +178,8 @@ export function TreatmentGuidance({
   const videoSection = videoUrl && (
     <View style={{ gap: 8 }}>
       <View style={s.between}>
-        <Text style={s.eyebrow}>Treatment video clip</Text>
-        <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.green }}>Step-by-Step Guide</Text>
+        <Text style={s.eyebrow}>{strings.videoClipEyebrow}</Text>
+        <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.green }}>{strings.stepByStepBadge}</Text>
       </View>
       <InlineTreatmentVideo videoUrl={videoUrl} onError={setLinkError} />
       {youtubeSearchUrl && (
@@ -193,7 +193,7 @@ export function TreatmentGuidance({
             );
           }}
         >
-          Watch university extension video tutorials on YouTube
+          {strings.youtubeLinkLabel}
         </Text>
       )}
     </View>
@@ -205,7 +205,7 @@ export function TreatmentGuidance({
 
       <View style={{ flexDirection: isPhone ? 'column' : 'row', alignItems: isPhone ? 'flex-start' : 'center', justifyContent: 'space-between', gap: 10 }}>
         <View style={{ flex: isPhone ? undefined : 1, gap: 2 }}>
-          <Text style={s.eyebrow}>Care plan</Text>
+          <Text style={s.eyebrow}>{strings.carePlanEyebrow}</Text>
           <Text style={[s.heading, { fontSize: 18 }]}>{localized.heading}</Text>
         </View>
 
@@ -284,7 +284,7 @@ export function TreatmentGuidance({
       )}
 
       {!!localized.summary && (
-        <Text style={[s.body, { fontWeight: '500', lineHeight: 22 }]}>{localized.summary}</Text>
+        <Text style={[s.body, { fontWeight: '400' }]}>{localized.summary}</Text>
       )}
 
       {checks && (
@@ -319,7 +319,7 @@ export function TreatmentGuidance({
                 );
               }}
             >
-              Watch university extension video tutorials on YouTube
+              {strings.youtubeLinkLabel}
             </Text>
           )}
           {checklistSection}
@@ -346,7 +346,7 @@ export function TreatmentGuidance({
 
       {!!guidance.prevention?.length && (
         <View style={{ backgroundColor: softContainer, borderRadius: 14, padding: 14, gap: 6, borderWidth: 1, borderColor: borderLine }}>
-          <Text style={[s.eyebrow, { color: colors.green }]}>Prevention steps</Text>
+          <Text style={[s.eyebrow, { color: colors.green }]}>{strings.preventionEyebrow}</Text>
           {guidance.prevention.map((tip, idx) => (
             <Text key={`${observation.id}:prev:${idx}`} style={s.body}>
               • {tip}

@@ -195,6 +195,8 @@ export function HistoryScreen({ j }: { j: Journal }) {
                   key={o.id}
                   observation={o}
                   plant={j.selected}
+                  language={j.language}
+                  onChangeLanguage={j.changeLanguage}
                   deleteDisabled={j.locked}
                   onDelete={() => {
                     setActionMessage('');
